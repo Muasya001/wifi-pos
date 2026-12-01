@@ -1,0 +1,1106 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi POS | Admin Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #0b1f3a;
+            color: white;
+            padding: 25px 15px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .brand {
+            font-size: 23px;
+            font-weight: bold;
+            margin-bottom: 35px;
+            padding: 0 10px;
+        }
+
+        .brand span {
+            color: #38bdf8;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 13px 15px;
+            margin-bottom: 7px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #183657;
+            color: white;
+        }
+
+        .main {
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+            color: #0b1f3a;
+        }
+
+        .admin-info {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 29px;
+            color: #0b1f3a;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            margin-bottom: 25px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .panel h2 {
+            color: #0b1f3a;
+            font-size: 20px;
+        }
+
+        .search-input {
+            padding: 10px 12px;
+            border: 1px solid #dbe2ea;
+            border-radius: 7px;
+            width: 250px;
+            max-width: 100%;
+            font-size: 14px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th,
+        td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e8edf3;
+            font-size: 14px;
+        }
+
+        th {
+            color: #64748b;
+            font-weight: 600;
+            background: #f8fafc;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        .btn {
+            border: none;
+            padding: 9px 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #0b1f3a;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #183657;
+        }
+
+        .btn-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 7px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #dbe2ea;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-submit {
+            margin-top: 20px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .status-active,
+        .status-paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-inactive,
+        .status-suspended,
+        .status-failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-expired {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+
+        .flash {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .flash.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .flash.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .flash.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        .logout-link {
+            margin-top: 25px;
+            border-top: 1px solid #233b59;
+            padding-top: 20px;
+        }
+
+        .payment-reference-input {
+            width: 150px;
+            padding: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #dbe2ea;
+            border-radius: 6px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .main {
+                margin-left: 210px;
+                width: calc(100% - 210px);
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main {
+                margin-left: 0;
+                width: 100%;
+                padding: 18px;
+            }
+
+            .brand {
+                margin-bottom: 20px;
+            }
+
+            .search-input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            WiFi <span>POS</span>
+        </div>
+
+        <a class="nav-link active"
+           onclick="showSection('overview', this)">
+            Overview
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('customers', this)">
+            Customers
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('packages', this)">
+            WiFi Packages
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('payments', this)">
+            Payments
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('purchases', this)">
+            Purchases
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('vouchers', this)">
+            Vouchers
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('sessions', this)">
+            WiFi Sessions
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('network', this)">
+            Network Management
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('reports', this)">
+            Reports
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('staff', this)">
+            Staff
+        </a>
+
+        <a class="nav-link"
+           onclick="showSection('settings', this)">
+            Settings
+        </a>
+
+        <div class="logout-link">
+            <a class="nav-link"
+               href="{{ url_for('auth.logout') }}">
+                Logout
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <div class="topbar">
+            <h1>Admin Dashboard</h1>
+
+            <div class="admin-info">
+                Welcome, {{ username }}
+            </div>
+        </div>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- OVERVIEW -->
+        <section id="overview" class="section active">
+
+            <div class="stats">
+
+                <div class="stat-card">
+                    <p>Total Customers</p>
+                    <h2>{{ total_customers }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Active Customers</p>
+                    <h2>{{ active_customers }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Suspended Customers</p>
+                    <h2>{{ suspended_customers }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total WiFi Packages</p>
+                    <h2>{{ total_packages }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Active WiFi Packages</p>
+                    <h2>{{ active_packages }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total Purchases</p>
+                    <h2>{{ total_purchases }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Pending Purchases</p>
+                    <h2>{{ pending_purchases }}</h2>
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h2>Recent Purchases</h2>
+
+                    <button class="btn btn-primary"
+                            onclick="showSection('purchases')">
+                        View Purchases
+                    </button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Purchase ID</th>
+                                <th>Customer ID</th>
+                                <th>Package</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for purchase in purchases[:5] %}
+                                <tr>
+                                    <td>#{{ purchase.id }}</td>
+                                    <td>{{ purchase.user_id }}</td>
+                                    <td>{{ purchase.package_name }}</td>
+
+                                    <td>
+                                        KES {{ "%.2f"|format(purchase.amount) }}
+                                    </td>
+
+                                    <td>
+                                        <span class="status status-{{ purchase.status }}">
+                                            {{ purchase.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="empty-message">
+                                        No purchases have been recorded yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- CUSTOMERS -->
+        <section id="customers" class="section">
+
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h2>Customer Management</h2>
+
+                    <input
+                        type="text"
+                        class="search-input"
+                        id="customerSearch"
+                        placeholder="Search customers..."
+                        onkeyup="searchCustomers()"
+                    >
+                </div>
+
+                <div class="table-wrapper">
+                    <table id="customersTable">
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Status</th>
+                                <th>Registered</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for customer in customers %}
+                                <tr>
+                                    <td>{{ customer.id }}</td>
+                                    <td>{{ customer.username }}</td>
+
+                                    <td>
+                                        {% if customer.is_active %}
+                                            <span class="status status-active">
+                                                Active
+                                            </span>
+                                        {% else %}
+                                            <span class="status status-suspended">
+                                                Suspended
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ customer.created_at }}</td>
+
+                                    <td>
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('admin.toggle_customer', customer_id=customer.id) }}"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            {% if customer.is_active %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-danger"
+                                                >
+                                                    Suspend
+                                                </button>
+                                            {% else %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-success"
+                                                >
+                                                    Activate
+                                                </button>
+                                            {% endif %}
+                                        </form>
+                                    </td>
+                                </tr>
+
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="empty-message">
+                                        No customers registered yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- WIFI PACKAGES -->
+        <section id="packages" class="section">
+
+            <div class="panel">
+
+                <h2>Create WiFi Package</h2>
+
+                <form method="POST"
+                      action="{{ url_for('packages.create_package') }}">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Package Name</label>
+
+                            <input
+                                type="text"
+                                name="name"
+                                required
+                                placeholder="Example: 1 Hour WiFi"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Price (KES)</label>
+
+                            <input
+                                type="number"
+                                name="price"
+                                min="0"
+                                step="0.01"
+                                required
+                                placeholder="Example: 35"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Duration</label>
+
+                            <input
+                                type="number"
+                                name="duration_value"
+                                min="1"
+                                required
+                                placeholder="Example: 12"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Duration Unit</label>
+
+                            <select name="duration_unit" required>
+                                <option value="minutes">Minutes</option>
+                                <option value="hours">Hours</option>
+                                <option value="days">Days</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>Description</label>
+
+                        <textarea
+                            name="description"
+                            placeholder="Describe this WiFi package"
+                        ></textarea>
+                    </div>
+
+                    <div class="form-submit">
+                        <button type="submit" class="btn btn-primary">
+                            Create Package
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h2>WiFi Packages</h2>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Package</th>
+                                <th>Price</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for package in packages %}
+                                <tr>
+                                    <td>{{ package.id }}</td>
+                                    <td>{{ package.name }}</td>
+
+                                    <td>
+                                        KES {{ "%.2f"|format(package.price) }}
+                                    </td>
+
+                                    <td>
+                                        {{ package.duration_value }}
+                                        {{ package.duration_unit }}
+                                    </td>
+
+                                    <td>
+                                        {% if package.is_active %}
+                                            <span class="status status-active">
+                                                Active
+                                            </span>
+                                        {% else %}
+                                            <span class="status status-inactive">
+                                                Inactive
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for('packages.toggle_package', package_id=package.id) }}"
+                                        >
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            {% if package.is_active %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-danger"
+                                                >
+                                                    Disable
+                                                </button>
+                                            {% else %}
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-success"
+                                                >
+                                                    Enable
+                                                </button>
+                                            {% endif %}
+                                        </form>
+                                    </td>
+                                </tr>
+
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="empty-message">
+                                        No WiFi packages created yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- PAYMENTS -->
+        <section id="payments" class="section">
+
+            <div class="panel">
+                <h2>Payments</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    Payment processing and payment records will appear here.
+                    Customer payment confirmations can be reviewed under Purchases.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- PURCHASES AND PAYMENT CONFIRMATION -->
+        <section id="purchases" class="section">
+
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h2>Customer Purchases</h2>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Purchase ID</th>
+                                <th>Customer ID</th>
+                                <th>Package</th>
+                                <th>Amount</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>Payment Reference</th>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for purchase in purchases %}
+                                <tr>
+
+                                    <td>#{{ purchase.id }}</td>
+
+                                    <td>{{ purchase.user_id }}</td>
+
+                                    <td>{{ purchase.package_name }}</td>
+
+                                    <td>
+                                        KES {{ "%.2f"|format(purchase.amount) }}
+                                    </td>
+
+                                    <td>
+                                        {{ purchase.duration_value }}
+                                        {{ purchase.duration_unit }}
+                                    </td>
+
+                                    <td>
+                                        <span class="status status-{{ purchase.status }}">
+                                            {{ purchase.status }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {{ purchase.payment_reference or "Not received" }}
+                                    </td>
+
+                                    <td>{{ purchase.created_at }}</td>
+
+                                    <td>
+                                        {% if purchase.status == "pending" %}
+
+                                            <form
+                                                method="POST"
+                                                action="{{ url_for('admin.confirm_payment', purchase_id=purchase.id) }}"
+                                            >
+
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="{{ csrf_token() }}"
+                                                >
+
+                                                <input
+                                                    type="text"
+                                                    name="payment_reference"
+                                                    class="payment-reference-input"
+                                                    placeholder="M-Pesa reference"
+                                                    required
+                                                >
+
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-success"
+                                                >
+                                                    Confirm Payment
+                                                </button>
+
+                                            </form>
+
+                                        {% elif purchase.status == "paid" %}
+
+                                            <span class="status status-paid">
+                                                Confirmed
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="status status-expired">
+                                                No action
+                                            </span>
+
+                                        {% endif %}
+                                    </td>
+
+                                </tr>
+
+                            {% else %}
+                                <tr>
+                                    <td colspan="9" class="empty-message">
+                                        No purchases have been recorded yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- VOUCHERS -->
+        <section id="vouchers" class="section">
+
+            <div class="panel">
+                <h2>Vouchers</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    WiFi voucher generation and management will appear here.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- WIFI SESSIONS -->
+        <section id="sessions" class="section">
+
+            <div class="panel">
+                <h2>WiFi Sessions</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    Connected devices and active WiFi sessions will appear here.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- NETWORK MANAGEMENT -->
+        <section id="network" class="section">
+
+            <div class="panel">
+                <h2>Network Management</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    Router configuration and network status will appear here.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reports" class="section">
+
+            <div class="panel">
+                <h2>Reports</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    Sales and customer reports will appear here.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- STAFF -->
+        <section id="staff" class="section">
+
+            <div class="panel">
+                <h2>Staff</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    Staff accounts and permissions will appear here.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="settings" class="section">
+
+            <div class="panel">
+                <h2>Settings</h2>
+
+                <p style="margin-top: 15px; color: #64748b;">
+                    System settings will appear here.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    function showSection(sectionId, clickedLink) {
+        const sections = document.querySelectorAll(".section");
+        const links = document.querySelectorAll(".nav-link");
+
+        sections.forEach(function(section) {
+            section.classList.remove("active");
+        });
+
+        links.forEach(function(link) {
+            link.classList.remove("active");
+        });
+
+        const selectedSection = document.getElementById(sectionId);
+
+        if (selectedSection) {
+            selectedSection.classList.add("active");
+        }
+
+        if (clickedLink) {
+            clickedLink.classList.add("active");
+        } else {
+            links.forEach(function(link) {
+                const onclickValue = link.getAttribute("onclick");
+
+                if (onclickValue && onclickValue.includes(sectionId)) {
+                    link.classList.add("active");
+                }
+            });
+        }
+    }
+
+    function searchCustomers() {
+        const input = document.getElementById("customerSearch");
+        const filter = input.value.toLowerCase();
+        const table = document.getElementById("customersTable");
+        const rows = table.getElementsByTagName("tr");
+
+        for (let i = 1; i < rows.length; i++) {
+            const rowText = rows[i].textContent.toLowerCase();
+
+            if (rowText.includes(filter)) {
+                rows[i].style.display = "";
+            } else {
+                rows[i].style.display = "none";
+            }
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+
+from flask import Flask, redirect, url_for
+
+from config import Config
+from extensions import db, csrf, login_manager, limiter
+
+from models.user import User
+
+from routes.auth import auth_bp
+from routes.admin import admin_bp
+from routes.customers import customers_bp
+from routes.packages import packages_bp
+from routes.purchases import purchases_bp
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, int(user_id))
+
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    # Initialize extensions
+    db.init_app(app)
+    csrf.init_app(app)
+    login_manager.init_app(app)
+    limiter.init_app(app)
+
+    # Login configuration
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please log in to continue."
+
+    # Register blueprints
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(customers_bp)
+    app.register_blueprint(packages_bp)
+    app.register_blueprint(purchases_bp)
+
+    @app.route("/")
+    def home():
+        return redirect(url_for("auth.login"))
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        return "Access denied.", 403
+
+    @app.errorhandler(404)
+    def not_found(error):
+        return "Page not found.", 404
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
