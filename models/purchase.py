@@ -1,16 +1,23 @@
 
+import secrets
 from datetime import datetime
 
+from sqlalchemy import event
+
 from extensions import db
+
+
+def generate_voucher_code():
+    """Generate a readable, random WiFi voucher code."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    code = "".join(secrets.choice(alphabet) for _ in range(10))
+    return f"WIFI-{code}"
 
 
 class Purchase(db.Model):
     __tablename__ = "purchases"
 
-    id = db.Column(
-        db.Integer,
-        primary_key=True
-    )
+    id = db.Column(db.Integer, primary_key=True)
 
     user_id = db.Column(
         db.Integer,
@@ -101,3 +108,17 @@ class Purchase(db.Model):
         "Router",
         backref=db.backref("purchases", lazy=True)
     )
+
+
+@event.listens_for(Purchase, "before_insert")
+def create_voucher_before_insert(mapper, connection, purchase):
+    """Generate a voucher if a purchase is inserted as paid."""
+    if purchase.status == "paid" and not purchase.voucher_code:
+        purchase.voucher_code = generate_voucher_code()
+
+
+@event.listens_for(Purchase, "before_update")
+def create_voucher_after_payment(mapper, connection, purchase):
+    """Generate a voucher when a pending purchase becomes paid."""
+    if purchase.status == "paid" and not purchase.voucher_code:
+        purchase.voucher_code = generate_voucher_code()

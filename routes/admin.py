@@ -1,6 +1,8 @@
 
 import csv
 import io
+import re
+
 from datetime import datetime, timedelta
 
 from flask import (
@@ -15,7 +17,7 @@ from flask import (
 )
 
 from flask_login import login_required, current_user
-from sqlalchemy import or_, cast, String
+from sqlalchemy import or_, cast, String, func
 
 from extensions import db
 from models.user import User
@@ -52,7 +54,42 @@ def calculate_expiry(duration_value, duration_unit):
     raise ValueError("Unsupported package duration unit.")
 
 
-def get_purchase_query(search="", status=""):
+def parse_purchase_date(value):
+    if not value:
+        return None
+
+    try:
+        return datetime.strptime(
+            value,
+            "%Y-%m-%d %H:%M:%S"
+        )
+    except (ValueError, TypeError):
+        return None
+
+
+def find_duplicate_payment_reference(reference, exclude_purchase_id=None):
+    """
+    Check whether another purchase already uses this M-Pesa code.
+
+    Comparison ignores letter case and surrounding whitespace.
+    Checks all routers and all purchase statuses.
+    """
+    if not reference:
+        return None
+
+    query = Purchase.query.filter(
+        func.upper(func.trim(Purchase.payment_reference)) == reference
+    )
+
+    if exclude_purchase_id is not None:
+        query = query.filter(
+            Purchase.id != exclude_purchase_id
+        )
+
+    return query.first()
+
+
+def get_purchase_query(search="", status="", router_id=None):
     purchase_query = (
         db.session.query(Purchase, User.username)
         .outerjoin(User, Purchase.user_id == User.id)
@@ -86,17 +123,15 @@ def get_purchase_query(search="", status=""):
     else:
         status = ""
 
+    if router_id is not None:
+        purchase_query = purchase_query.filter(
+            Purchase.router_id == router_id
+        )
+
     return purchase_query, status
 
 
 def get_router_statistics(router):
-    """
-    Calculate statistics for one router.
-
-    Customers are identified by distinct registered user IDs
-    or guest session IDs associated with its purchases.
-    """
-
     purchases = Purchase.query.filter_by(
         router_id=router.id
     ).all()
@@ -106,7 +141,6 @@ def get_router_statistics(router):
     for purchase in purchases:
         if purchase.user_id:
             customer_keys.add(f"user:{purchase.user_id}")
-
         elif purchase.guest_id:
             customer_keys.add(f"guest:{purchase.guest_id}")
 
@@ -144,46 +178,178 @@ def get_router_statistics(router):
     }
 
 
+def build_dashboard_charts(purchases, routers):
+    today = datetime.now().date()
+    revenue_labels = []
+    revenue_values = []
+
+    for days_ago in range(6, -1, -1):
+        target_date = today - timedelta(days=days_ago)
+
+        revenue_labels.append(
+            target_date.strftime("%d %b")
+        )
+
+        daily_revenue = 0
+
+        for purchase in purchases:
+            if purchase.status != "paid":
+                continue
+
+            purchase_date = parse_purchase_date(
+                purchase.created_at
+            )
+
+            if purchase_date and purchase_date.date() == target_date:
+                daily_revenue += float(purchase.amount or 0)
+
+        revenue_values.append(round(daily_revenue, 2))
+
+    status_labels = [
+        "Paid",
+        "Pending",
+        "Failed",
+        "Expired"
+    ]
+
+    status_values = [
+        sum(1 for p in purchases if p.status == "paid"),
+        sum(1 for p in purchases if p.status == "pending"),
+        sum(1 for p in purchases if p.status == "failed"),
+        sum(1 for p in purchases if p.status == "expired")
+    ]
+
+    router_labels = []
+    router_revenues = []
+
+    for router in routers:
+        router_purchases = Purchase.query.filter_by(
+            router_id=router.id
+        ).all()
+
+        revenue = sum(
+            float(p.amount or 0)
+            for p in router_purchases
+            if p.status == "paid"
+        )
+
+        router_labels.append(router.name)
+        router_revenues.append(round(revenue, 2))
+
+    return {
+        "revenue_labels": revenue_labels,
+        "revenue_values": revenue_values,
+        "status_labels": status_labels,
+        "status_values": status_values,
+        "router_labels": router_labels,
+        "router_revenues": router_revenues
+    }
+
+
 @admin_bp.route("/admin/dashboard")
 @login_required
 def dashboard():
     if not admin_only():
         return redirect(url_for("customers.dashboard"))
 
-    customers = (
-        User.query
-        .filter_by(role="customer")
-        .order_by(User.id.desc())
-        .all()
-    )
-
-    packages = (
-        Package.query
-        .order_by(Package.id.desc())
-        .all()
-    )
-
-    purchases = (
-        Purchase.query
-        .order_by(Purchase.id.desc())
-        .all()
-    )
-
     routers = (
         Router.query
-        .filter_by(is_active=True)
         .order_by(Router.name.asc())
         .all()
     )
 
-    total_customers = len(customers)
+    selected_router_id = request.args.get(
+        "router_id",
+        type=int
+    )
+
+    selected_router = None
+
+    if selected_router_id is not None:
+        selected_router = db.session.get(
+            Router,
+            selected_router_id
+        )
+
+        if selected_router is None:
+            abort(404)
+
+    customer_query = User.query.filter_by(
+        role="customer"
+    )
+
+    if selected_router:
+        customer_query = customer_query.filter(
+            User.id.in_(
+                db.session.query(Purchase.user_id)
+                .filter(
+                    Purchase.router_id == selected_router.id,
+                    Purchase.user_id.isnot(None)
+                )
+                .distinct()
+            )
+        )
+
+    customers = (
+        customer_query
+        .order_by(User.id.desc())
+        .all()
+    )
+
+    purchase_query = Purchase.query
+
+    if selected_router:
+        purchase_query = purchase_query.filter_by(
+            router_id=selected_router.id
+        )
+
+    purchases = (
+        purchase_query
+        .order_by(Purchase.id.desc())
+        .all()
+    )
+
+    package_query = Package.query
+
+    if selected_router:
+        package_query = package_query.filter_by(
+            router_id=selected_router.id
+        )
+
+    packages = (
+        package_query
+        .order_by(Package.id.desc())
+        .all()
+    )
+
+    customer_keys = set()
+
+    for purchase in purchases:
+        if purchase.user_id:
+            customer_keys.add(f"user:{purchase.user_id}")
+        elif purchase.guest_id:
+            customer_keys.add(f"guest:{purchase.guest_id}")
+
+    if not selected_router:
+        for customer in customers:
+            customer_keys.add(f"user:{customer.id}")
+
+    guest_customer_count = len({
+        purchase.guest_id
+        for purchase in purchases
+        if purchase.guest_id and not purchase.user_id
+    })
+
+    total_customers = len(customer_keys)
 
     active_customers = sum(
         1 for customer in customers
         if customer.is_active
     )
 
-    suspended_customers = total_customers - active_customers
+    suspended_customers = (
+        len(customers) - active_customers
+    )
 
     total_packages = len(packages)
 
@@ -199,6 +365,34 @@ def dashboard():
         if purchase.status == "pending"
     )
 
+    paid_purchases = sum(
+        1 for purchase in purchases
+        if purchase.status == "paid"
+    )
+
+    failed_purchases = sum(
+        1 for purchase in purchases
+        if purchase.status == "failed"
+    )
+
+    expired_purchases = sum(
+        1 for purchase in purchases
+        if purchase.status == "expired"
+    )
+
+    total_revenue = sum(
+        float(purchase.amount or 0)
+        for purchase in purchases
+        if purchase.status == "paid"
+    )
+
+    charts = build_dashboard_charts(
+        purchases,
+        routers
+    )
+
+    recent_purchases = purchases[:10]
+
     return render_template(
         "admin/dashboard.html",
         username=current_user.username,
@@ -206,13 +400,21 @@ def dashboard():
         total_customers=total_customers,
         active_customers=active_customers,
         suspended_customers=suspended_customers,
+        guest_customer_count=guest_customer_count,
         packages=packages,
         total_packages=total_packages,
         active_packages=active_packages,
-        purchases=purchases,
+        purchases=recent_purchases,
         total_purchases=total_purchases,
         pending_purchases=pending_purchases,
-        routers=routers
+        paid_purchases=paid_purchases,
+        failed_purchases=failed_purchases,
+        expired_purchases=expired_purchases,
+        total_revenue=total_revenue,
+        routers=routers,
+        selected_router=selected_router,
+        selected_router_id=selected_router_id,
+        charts=charts
     )
 
 
@@ -275,8 +477,6 @@ def router_analytics():
 
         statistics = None
 
-    # Overall business figures include purchases and packages
-    # that have not yet been assigned to a router.
     all_purchases = Purchase.query.all()
 
     all_paid_purchases = [
@@ -364,10 +564,20 @@ def purchase_management():
 
     search = request.args.get("q", "").strip()
     status = request.args.get("status", "").strip().lower()
+    router_id = request.args.get("router_id", type=int)
+
+    selected_router = None
+
+    if router_id is not None:
+        selected_router = db.session.get(Router, router_id)
+
+        if selected_router is None:
+            abort(404)
 
     purchase_query, status = get_purchase_query(
         search,
-        status
+        status,
+        router_id
     )
 
     purchase_rows = (
@@ -376,23 +586,39 @@ def purchase_management():
         .all()
     )
 
+    routers = (
+        Router.query
+        .order_by(Router.name.asc())
+        .all()
+    )
+
+    count_query = Purchase.query
+
+    if router_id is not None:
+        count_query = count_query.filter_by(
+            router_id=router_id
+        )
+
     return render_template(
         "admin/purchases.html",
         username=current_user.username,
         purchase_rows=purchase_rows,
         search=search,
         selected_status=status,
-        total_purchases=Purchase.query.count(),
-        pending_purchases=Purchase.query.filter_by(
+        routers=routers,
+        selected_router=selected_router,
+        selected_router_id=router_id,
+        total_purchases=count_query.count(),
+        pending_purchases=count_query.filter_by(
             status="pending"
         ).count(),
-        paid_purchases=Purchase.query.filter_by(
+        paid_purchases=count_query.filter_by(
             status="paid"
         ).count(),
-        failed_purchases=Purchase.query.filter_by(
+        failed_purchases=count_query.filter_by(
             status="failed"
         ).count(),
-        expired_purchases=Purchase.query.filter_by(
+        expired_purchases=count_query.filter_by(
             status="expired"
         ).count()
     )
@@ -461,10 +687,12 @@ def export_purchases():
 
     search = request.args.get("q", "").strip()
     status = request.args.get("status", "").strip().lower()
+    router_id = request.args.get("router_id", type=int)
 
     purchase_query, status = get_purchase_query(
         search,
-        status
+        status,
+        router_id
     )
 
     purchase_rows = (
@@ -556,7 +784,9 @@ def toggle_customer(customer_id):
             "success"
         )
 
-    return redirect(url_for("admin.dashboard"))
+    return redirect(
+        request.referrer or url_for("admin.dashboard")
+    )
 
 
 @admin_bp.route(
@@ -591,14 +821,45 @@ def confirm_payment(purchase_id):
             request.referrer or url_for("admin.purchase_management")
         )
 
-    payment_reference = request.form.get(
-        "payment_reference",
-        ""
-    ).strip()
+    # Prefer the code already submitted by the customer.
+    # The admin may enter a code manually if none was submitted.
+    payment_reference = (
+        purchase.payment_reference
+        or request.form.get("payment_reference", "").strip().upper()
+    )
+
+    payment_reference = payment_reference.strip().upper()
 
     if not payment_reference:
         flash(
-            "Enter the payment reference before confirming.",
+            "No M-Pesa transaction code has been submitted. "
+            "Enter a code only after independently verifying payment.",
+            "error"
+        )
+        return redirect(
+            request.referrer or url_for("admin.purchase_management")
+        )
+
+    if not re.fullmatch(r"[A-Z0-9]{5,30}", payment_reference):
+        flash(
+            "The M-Pesa transaction code is not in a valid format.",
+            "error"
+        )
+        return redirect(
+            request.referrer or url_for("admin.purchase_management")
+        )
+
+    # Check again before activation.
+    duplicate = find_duplicate_payment_reference(
+        payment_reference,
+        exclude_purchase_id=purchase.id
+    )
+
+    if duplicate:
+        flash(
+            "Payment cannot be confirmed. This M-Pesa transaction code "
+            f"is already associated with purchase #{duplicate.id}. "
+            "Please investigate before activating this package.",
             "error"
         )
         return redirect(
@@ -640,6 +901,46 @@ def confirm_payment(purchase_id):
         f"Purchase #{purchase.id} confirmed. "
         f"Package expires at {purchase.expires_at}.",
         "success"
+    )
+
+    return redirect(
+        request.referrer or url_for("admin.purchase_management")
+    )
+
+
+@admin_bp.route(
+    "/admin/purchase/<int:purchase_id>/reject-payment",
+    methods=["POST"]
+)
+@login_required
+def reject_payment(purchase_id):
+    if not admin_only():
+        abort(403)
+
+    purchase = db.session.get(Purchase, purchase_id)
+
+    if purchase is None:
+        abort(404)
+
+    if purchase.status != "pending":
+        flash(
+            "Only pending purchases can be rejected.",
+            "error"
+        )
+        return redirect(
+            request.referrer or url_for("admin.purchase_management")
+        )
+
+    purchase.status = "failed"
+    purchase.activated_at = None
+    purchase.expires_at = None
+
+    db.session.commit()
+
+    flash(
+        f"Purchase #{purchase.id} has been rejected. "
+        "The package was not activated.",
+        "warning"
     )
 
     return redirect(

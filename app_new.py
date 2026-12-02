@@ -2,6 +2,7 @@
 from flask import Flask, redirect, url_for
 
 from config import Config
+
 from extensions import db, csrf, login_manager, limiter
 
 from models import User, Package, Purchase, Router
@@ -12,6 +13,7 @@ from routes.customers import customers_bp
 from routes.packages import packages_bp
 from routes.purchases import purchases_bp
 from routes.routers import routers_bp
+from routes.vouchers import vouchers_bp
 
 
 @login_manager.user_loader
@@ -41,6 +43,7 @@ def create_app():
     app.register_blueprint(packages_bp)
     app.register_blueprint(purchases_bp)
     app.register_blueprint(routers_bp)
+    app.register_blueprint(vouchers_bp)
 
     # Create missing database tables.
     # Existing tables and records are not deleted.

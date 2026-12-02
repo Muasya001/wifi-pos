@@ -16,80 +16,132 @@
 
         body {
             font-family: Arial, sans-serif;
-            background: #f3f6fb;
+            background: #f4f6ff;
             color: #172033;
+            min-height: 100vh;
         }
 
         header {
-            background: #101c35;
+            background: linear-gradient(110deg, #172554, #3730a3, #6d28d9);
             color: white;
             padding: 22px 7%;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            box-shadow: 0 5px 20px rgba(49, 46, 129, 0.2);
         }
 
         header h2 {
-            font-size: 22px;
+            font-size: 23px;
+            letter-spacing: 0.3px;
         }
 
         header span {
-            color: #9fb2d4;
+            color: #ddd6fe;
             font-size: 13px;
         }
 
         .container {
             max-width: 1100px;
-            margin: 35px auto;
+            margin: 30px auto;
             padding: 0 20px;
         }
 
         .welcome {
-            margin-bottom: 25px;
+            background: linear-gradient(120deg, #2563eb, #6d28d9);
+            color: white;
+            padding: 35px;
+            border-radius: 20px;
+            margin-bottom: 28px;
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.18);
         }
 
         .welcome h1 {
-            font-size: 28px;
-            margin-bottom: 8px;
+            font-size: 30px;
+            margin-bottom: 10px;
         }
 
         .welcome p {
-            color: #64748b;
+            color: #e0e7ff;
+            line-height: 1.6;
+        }
+
+        .welcome-tag {
+            display: inline-block;
+            margin-top: 18px;
+            background: rgba(255,255,255,0.18);
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-size: 13px;
         }
 
         .section-title {
-            margin: 30px 0 18px;
-            font-size: 21px;
+            margin: 32px 0 17px;
+            font-size: 22px;
+            color: #1e1b4b;
+        }
+
+        .section-description {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: -9px;
+            margin-bottom: 18px;
         }
 
         .packages {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
+            gap: 19px;
         }
 
         .card {
             background: white;
-            padding: 24px;
+            padding: 23px;
+            border-radius: 16px;
+            border: 1px solid #e8eaf5;
+            box-shadow: 0 5px 18px rgba(30, 41, 59, 0.045);
+        }
+
+        .package-card {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .package-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(79, 70, 229, 0.12);
+        }
+
+        .package-icon {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             border-radius: 13px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            background: #ede9fe;
+            font-size: 23px;
+            margin-bottom: 17px;
         }
 
         .package-name {
             font-size: 19px;
             font-weight: bold;
+            color: #1e1b4b;
             margin-bottom: 12px;
         }
 
         .price {
             font-size: 29px;
             font-weight: bold;
-            color: #1769e0;
-            margin-bottom: 10px;
+            color: #4f46e5;
+            margin-bottom: 9px;
         }
 
         .duration {
             color: #64748b;
+            font-size: 14px;
             margin-bottom: 20px;
         }
 
@@ -97,49 +149,50 @@
             width: 100%;
             padding: 13px;
             border: none;
-            border-radius: 7px;
-            background: #1769e0;
+            border-radius: 9px;
+            background: linear-gradient(100deg, #2563eb, #6d28d9);
             color: white;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
             cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
         }
 
         button:hover {
-            background: #1054bb;
+            opacity: 0.9;
+            transform: translateY(-1px);
         }
 
         .purchase {
-            margin-bottom: 15px;
+            margin-bottom: 16px;
         }
 
         .purchase h3 {
-            margin-bottom: 12px;
+            font-size: 19px;
+            color: #1e1b4b;
+            margin-bottom: 13px;
         }
 
         .purchase p {
-            margin: 8px 0;
-            color: #475569;
+            margin: 9px 0;
+            color: #64748b;
             font-size: 14px;
+            line-height: 1.5;
             overflow-wrap: anywhere;
         }
 
         .status {
             display: inline-block;
-            padding: 6px 11px;
-            border-radius: 20px;
-            font-size: 12px;
+            padding: 7px 12px;
+            border-radius: 30px;
+            font-size: 11px;
             font-weight: bold;
+            letter-spacing: 0.4px;
         }
 
         .pending {
-            background: #fff3cd;
-            color: #856404;
-        }
-
-        .paid {
-            background: #dcfce7;
-            color: #166534;
+            background: #fef3c7;
+            color: #92400e;
         }
 
         .expired {
@@ -152,58 +205,153 @@
             color: #166534;
         }
 
+        .active-card {
+            background: linear-gradient(135deg, #064e3b, #047857);
+            color: white;
+            border: none;
+            box-shadow: 0 10px 25px rgba(4, 120, 87, 0.16);
+        }
+
+        .active-card h3,
+        .active-card p {
+            color: white;
+        }
+
+        .active-card .status {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .countdown-label {
+            color: #a7f3d0;
+            font-size: 13px;
+            margin-top: 19px;
+            margin-bottom: 5px;
+        }
+
         .countdown {
-            font-size: 27px;
+            font-size: clamp(30px, 6vw, 42px);
             font-weight: bold;
-            color: #16834a;
-            margin: 12px 0;
+            color: white;
+            letter-spacing: 2px;
+            margin: 5px 0 15px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .active-note {
+            color: #d1fae5 !important;
+            font-size: 13px !important;
+        }
+
+        .payment-box {
+            margin-top: 18px;
+            padding: 19px;
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            border-radius: 13px;
+        }
+
+        .payment-box h4 {
+            margin-bottom: 10px;
+            color: #3730a3;
+            font-size: 16px;
+        }
+
+        .payment-box p {
+            margin-bottom: 13px;
+            color: #64748b;
+        }
+
+        .payment-box label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        .payment-box input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #c4b5fd;
+            border-radius: 9px;
+            font-size: 15px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            outline: none;
+        }
+
+        .payment-box input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+        }
+
+        .payment-box button {
+            background: linear-gradient(100deg, #059669, #047857);
+        }
+
+        .submitted-reference {
+            margin-top: 14px;
+            padding: 13px;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 10px;
+            color: #9a3412;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .submitted-reference p {
+            color: #9a3412;
+            margin-top: 5px;
         }
 
         .empty {
             background: white;
-            padding: 25px;
-            border-radius: 12px;
+            padding: 23px;
+            border-radius: 13px;
+            border: 1px dashed #cbd5e1;
             color: #64748b;
+            font-size: 14px;
         }
 
         .message {
-            background: #e0f2fe;
-            color: #075985;
-            padding: 13px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-        }
-
-        .receipt-button {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 11px 17px;
-            border-radius: 7px;
-            background: #0f766e;
-            color: white;
-            text-decoration: none;
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 14px 17px;
+            border-radius: 10px;
+            margin-bottom: 12px;
             font-size: 14px;
-            font-weight: bold;
-        }
-
-        .receipt-button:hover {
-            background: #115e59;
+            border: 1px solid #c7d2fe;
         }
 
         .support {
-            margin-top: 35px;
-            background: #101c35;
+            margin-top: 38px;
+            background: linear-gradient(110deg, #172554, #4338ca);
             color: white;
-            padding: 25px;
-            border-radius: 13px;
+            padding: 30px 20px;
+            border-radius: 18px;
             text-align: center;
+        }
+
+        .support h2 {
+            margin-bottom: 10px;
+        }
+
+        .support p {
+            color: #ddd6fe;
+            font-size: 14px;
         }
 
         .support a {
             display: inline-block;
-            margin-top: 12px;
-            color: #7db4ff;
-            font-size: 23px;
+            margin-top: 17px;
+            padding: 12px 23px;
+            background: white;
+            color: #4338ca;
+            border-radius: 30px;
+            font-size: 19px;
             font-weight: bold;
             text-decoration: none;
         }
@@ -211,7 +359,7 @@
         footer {
             text-align: center;
             color: #94a3b8;
-            padding: 30px;
+            padding: 28px 15px;
             font-size: 13px;
         }
 
@@ -220,8 +368,30 @@
                 padding: 18px;
             }
 
+            header h2 {
+                font-size: 19px;
+            }
+
+            .container {
+                margin-top: 20px;
+                padding: 0 15px;
+            }
+
+            .welcome {
+                padding: 25px 21px;
+                border-radius: 15px;
+            }
+
             .welcome h1 {
-                font-size: 23px;
+                font-size: 25px;
+            }
+
+            .section-title {
+                font-size: 20px;
+            }
+
+            .card {
+                padding: 19px;
             }
         }
     </style>
@@ -230,15 +400,23 @@
 <body>
 
 <header>
-    <h2>WiFi Hotspot</h2>
+    <h2>📶 WiFi Hotspot</h2>
     <span>Customer Portal</span>
 </header>
 
 <div class="container">
 
     <div class="welcome">
-        <h1>Welcome!</h1>
-        <p>Choose your preferred WiFi package and get connected.</p>
+        <h1>Welcome to {{ router.name }}!</h1>
+
+        <p>
+            Enjoy fast and reliable internet.
+            Choose a package below and get connected.
+        </p>
+
+        <div class="welcome-tag">
+            ✨ Simple payments · Reliable internet
+        </div>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -247,13 +425,19 @@
         {% endfor %}
     {% endwith %}
 
-    <h2 class="section-title">Available WiFi Packages</h2>
+    <h2 class="section-title">🌐 Choose Your WiFi Package</h2>
+
+    <p class="section-description">
+        Select the package that works best for you.
+    </p>
 
     <div class="packages">
 
         {% for package in packages %}
 
-            <div class="card">
+            <div class="card package-card">
+
+                <div class="package-icon">📡</div>
 
                 <div class="package-name">
                     {{ package.name }}
@@ -264,7 +448,7 @@
                 </div>
 
                 <div class="duration">
-                    {{ package.duration_value }}
+                    ⏱ {{ package.duration_value }}
                     {{ package.duration_unit }}
                 </div>
 
@@ -276,7 +460,7 @@
                            value="{{ csrf_token() }}">
 
                     <button type="submit">
-                        Select Package
+                        Choose Package →
                     </button>
 
                 </form>
@@ -287,6 +471,7 @@
 
             <div class="empty">
                 No WiFi packages are currently available.
+                Please check again later.
             </div>
 
         {% endfor %}
@@ -296,78 +481,55 @@
 
     <!-- ACTIVE PACKAGES -->
 
-    <h2 class="section-title">Active Packages</h2>
+    <h2 class="section-title">🟢 My Active WiFi</h2>
 
     {% for purchase in active_purchases %}
 
-        <div class="card purchase">
+        <div class="card purchase active-card">
 
             <h3>{{ purchase.package_name }}</h3>
 
             <p>
-                Purchase ID: #{{ purchase.id }}
-            </p>
-
-            <p>
-                Amount: KES {{ "%.2f"|format(purchase.amount) }}
-            </p>
-
-            <p>
-                Package duration:
-                {{ purchase.duration_value }}
+                KES {{ "%.2f"|format(purchase.amount) }}
+                · {{ purchase.duration_value }}
                 {{ purchase.duration_unit }}
             </p>
 
             {% if purchase.expires_at %}
 
-                <p>Time remaining:</p>
+                <div class="countdown-label">
+                    YOUR INTERNET TIME REMAINING
+                </div>
 
                 <div class="countdown"
                      data-expiry="{{ purchase.expires_at }}">
                     Calculating...
                 </div>
 
-                <p>
-                    Expiry date: {{ purchase.expires_at }}
-                </p>
+                <span class="status active">● INTERNET ACTIVE</span>
 
-                <span class="status active">ACTIVE</span>
+                <p class="active-note">
+                    Your payment has been confirmed. Enjoy browsing!
+                </p>
 
             {% else %}
 
+                <span class="status active">PAYMENT CONFIRMED</span>
+
                 <p>
-                    Payment confirmed. Access activation details are not yet available.
+                    Your payment has been confirmed.
+                    Your internet activation details are not yet available.
                 </p>
 
-                <span class="status paid">PAID</span>
-
             {% endif %}
-
-            {% if purchase.payment_reference %}
-                <p>
-                    Payment reference: {{ purchase.payment_reference }}
-                </p>
-            {% endif %}
-
-            <p>
-                Purchase date: {{ purchase.created_at }}
-            </p>
-
-            <a
-                href="{{ url_for(
-                    'customers.purchase_receipt',
-                    purchase_id=purchase.id
-                ) }}"
-                class="receipt-button">
-                View Receipt
-            </a>
 
         </div>
 
     {% else %}
 
         <div class="empty">
-            You currently have no active packages.
+            You do not have an active WiFi package yet.
+            Choose a package above to get started.
         </div>
 
     {% endfor %}
@@ -375,7 +537,7 @@
 
     <!-- PENDING PURCHASES -->
 
-    <h2 class="section-title">Pending Purchases</h2>
+    <h2 class="section-title">🕒 Payment Confirmation</h2>
 
     {% for purchase in pending_purchases %}
 
@@ -384,121 +546,138 @@
             <h3>{{ purchase.package_name }}</h3>
 
             <p>
-                Purchase ID: #{{ purchase.id }}
+                Amount:
+                <strong>KES {{ "%.2f"|format(purchase.amount) }}</strong>
             </p>
 
             <p>
-                Amount: KES {{ "%.2f"|format(purchase.amount) }}
-            </p>
-
-            <p>
-                Package duration:
+                Package:
                 {{ purchase.duration_value }}
                 {{ purchase.duration_unit }}
             </p>
 
             <p>
                 Payment status:
-                <span class="status pending">PENDING</span>
+                <span class="status pending">AWAITING CONFIRMATION</span>
             </p>
 
             {% if purchase.payment_reference %}
+
+                <div class="submitted-reference">
+
+                    <strong>✓ M-Pesa code received:</strong>
+                    {{ purchase.payment_reference }}
+
+                    <p>
+                        Your payment is awaiting verification.
+                        Your WiFi package will become active once payment is confirmed.
+                    </p>
+
+                    <p>
+                        If you entered the wrong code, you can submit it again below.
+                    </p>
+
+                </div>
+
+            {% else %}
+
                 <p>
-                    Payment reference: {{ purchase.payment_reference }}
+                    Make your M-Pesa payment, then enter the transaction code
+                    from your confirmation message below.
                 </p>
+
             {% endif %}
 
-            <p>
-                Purchase date: {{ purchase.created_at }}
-            </p>
+            <div class="payment-box">
 
-            <p>
-                Awaiting payment confirmation.
-            </p>
+                <h4>💳 Submit M-Pesa Code</h4>
 
-            <a
-                href="{{ url_for(
-                    'customers.purchase_receipt',
-                    purchase_id=purchase.id
-                ) }}"
-                class="receipt-button">
-                View Receipt
-            </a>
+                <p>
+                    Enter your M-Pesa transaction code to help us verify your payment.
+                </p>
+
+                <form method="POST"
+                      action="{{ url_for(
+                          'purchases.submit_payment_reference',
+                          purchase_id=purchase.id
+                      ) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <label for="reference-{{ purchase.id }}">
+                        M-Pesa Transaction Code
+                    </label>
+
+                    <input
+                        type="text"
+                        id="reference-{{ purchase.id }}"
+                        name="payment_reference"
+                        placeholder="Example: QWERTY1234"
+                        minlength="5"
+                        maxlength="30"
+                        pattern="[A-Za-z0-9]{5,30}"
+                        autocomplete="off"
+                        required>
+
+                    <button type="submit">
+                        Submit Payment Code →
+                    </button>
+
+                </form>
+
+            </div>
 
         </div>
 
     {% else %}
 
         <div class="empty">
-            You have no pending purchases.
+            You have no payments awaiting confirmation.
         </div>
 
     {% endfor %}
 
 
-    <!-- EXPIRED PURCHASES -->
+    <!-- EXPIRED PACKAGES -->
 
-    <h2 class="section-title">Expired Packages</h2>
+    {% if expired_purchases %}
 
-    {% for purchase in expired_purchases %}
+        <h2 class="section-title">⌛ Expired Packages</h2>
 
-        <div class="card purchase">
+        {% for purchase in expired_purchases %}
 
-            <h3>{{ purchase.package_name }}</h3>
+            <div class="card purchase">
 
-            <p>
-                Purchase ID: #{{ purchase.id }}
-            </p>
+                <h3>{{ purchase.package_name }}</h3>
 
-            <p>
-                Amount: KES {{ "%.2f"|format(purchase.amount) }}
-            </p>
+                <p>
+                    Your {{ purchase.duration_value }}
+                    {{ purchase.duration_unit }} package has expired.
+                </p>
 
-            <p>
-                Payment status:
                 <span class="status expired">EXPIRED</span>
-            </p>
 
-            {% if purchase.expires_at %}
-                <p>
-                    Expired on: {{ purchase.expires_at }}
-                </p>
-            {% endif %}
+            </div>
 
-            <p>
-                Purchase date: {{ purchase.created_at }}
-            </p>
+        {% endfor %}
 
-            <a
-                href="{{ url_for(
-                    'customers.purchase_receipt',
-                    purchase_id=purchase.id
-                ) }}"
-                class="receipt-button">
-                View Receipt
-            </a>
+    {% endif %}
 
-        </div>
 
-    {% else %}
-
-        <div class="empty">
-            You have no expired packages.
-        </div>
-
-    {% endfor %}
-
+    <!-- CUSTOMER SUPPORT -->
 
     <div class="support">
 
         <h2>Need Help?</h2>
 
         <p>
-            Contact our customer care team for assistance.
+            Our customer care team is available to assist you.
         </p>
 
-        <a href="tel:0797350291">
-            {{ customer_care }}
+        <a href="tel:{{ customer_care }}">
+            ☎ {{ customer_care }}
         </a>
 
     </div>
@@ -506,7 +685,7 @@
 </div>
 
 <footer>
-    WiFi Hotspot Customer Portal
+    WiFi Hotspot · Fast Internet, Simple Payments
 </footer>
 
 
@@ -514,7 +693,7 @@
 
     function updateCountdowns() {
 
-        let expired = false;
+        let shouldReload = false;
 
         document.querySelectorAll(".countdown").forEach(element => {
 
@@ -526,17 +705,20 @@
 
             if (remaining <= 0) {
 
-                element.textContent = "Time expired";
-                element.style.color = "#dc2626";
+                element.textContent = "00:00:00";
 
-                expired = true;
+                shouldReload = true;
 
                 return;
             }
 
             const totalSeconds = Math.floor(remaining / 1000);
 
-            const hours = Math.floor(totalSeconds / 3600);
+            const days = Math.floor(totalSeconds / 86400);
+
+            const hours = Math.floor(
+                (totalSeconds % 86400) / 3600
+            );
 
             const minutes = Math.floor(
                 (totalSeconds % 3600) / 60
@@ -544,17 +726,29 @@
 
             const seconds = totalSeconds % 60;
 
-            element.textContent =
-                String(hours).padStart(2, "0") + ":" +
-                String(minutes).padStart(2, "0") + ":" +
-                String(seconds).padStart(2, "0");
+            let displayTime;
+
+            if (days > 0) {
+                displayTime =
+                    days + "d " +
+                    String(hours).padStart(2, "0") + ":" +
+                    String(minutes).padStart(2, "0") + ":" +
+                    String(seconds).padStart(2, "0");
+            } else {
+                displayTime =
+                    String(hours).padStart(2, "0") + ":" +
+                    String(minutes).padStart(2, "0") + ":" +
+                    String(seconds).padStart(2, "0");
+            }
+
+            element.textContent = displayTime;
 
         });
 
-        if (expired) {
+        if (shouldReload) {
             setTimeout(() => {
                 window.location.reload();
-            }, 2000);
+            }, 1500);
         }
     }
 

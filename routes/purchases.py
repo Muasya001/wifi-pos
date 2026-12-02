@@ -1,5 +1,6 @@
 
 import secrets
+import re
 
 from flask import (
     Blueprint,
@@ -7,8 +8,11 @@ from flask import (
     url_for,
     flash,
     session,
-    abort
+    abort,
+    request
 )
+
+from sqlalchemy import func
 
 from extensions import db
 from models.package import Package
@@ -51,16 +55,36 @@ def get_current_router():
     return router
 
 
+def find_duplicate_payment_reference(reference, exclude_purchase_id=None):
+    """
+    Find whether another purchase already uses this M-Pesa code.
+
+    Comparison ignores letter case and surrounding whitespace.
+    Checks all routers and all purchase statuses.
+    """
+    if not reference:
+        return None
+
+    query = Purchase.query.filter(
+        func.upper(func.trim(Purchase.payment_reference)) == reference
+    )
+
+    if exclude_purchase_id is not None:
+        query = query.filter(
+            Purchase.id != exclude_purchase_id
+        )
+
+    return query.first()
+
+
 @purchases_bp.route(
     "/customer/package/<int:package_id>/purchase",
     methods=["POST"]
 )
 def purchase_package(package_id):
 
-    # Identify the router from the validated customer session.
     router = get_current_router()
 
-    # Find the package and confirm it belongs to this router.
     package = Package.query.filter_by(
         id=package_id,
         router_id=router.id,
@@ -73,13 +97,10 @@ def purchase_package(package_id):
             "error"
         )
 
-        return redirect(
-            url_for("customers.dashboard")
-        )
+        return redirect(url_for("customers.dashboard"))
 
     guest_id = get_guest_id()
 
-    # Create a pending purchase associated with this router.
     purchase = Purchase(
         user_id=None,
         guest_id=guest_id,
@@ -96,10 +117,84 @@ def purchase_package(package_id):
     db.session.commit()
 
     flash(
-        f"{package.name} selected successfully. Awaiting payment.",
+        f"{package.name} selected successfully. "
+        "Please make payment and submit your M-Pesa transaction code.",
         "success"
     )
 
-    return redirect(
-        url_for("customers.dashboard")
+    return redirect(url_for("customers.dashboard"))
+
+
+@purchases_bp.route(
+    "/customer/purchase/<int:purchase_id>/submit-reference",
+    methods=["POST"]
+)
+def submit_payment_reference(purchase_id):
+
+    router = get_current_router()
+    guest_id = session.get("guest_id")
+
+    if not guest_id:
+        abort(404)
+
+    purchase = Purchase.query.filter_by(
+        id=purchase_id,
+        guest_id=guest_id,
+        router_id=router.id
+    ).first()
+
+    if purchase is None:
+        abort(404)
+
+    if purchase.status != "pending":
+        flash(
+            "This purchase is no longer awaiting payment.",
+            "error"
+        )
+        return redirect(url_for("customers.dashboard"))
+
+    payment_reference = request.form.get(
+        "payment_reference",
+        ""
+    ).strip().upper()
+
+    if not payment_reference:
+        flash(
+            "Please enter your M-Pesa transaction code.",
+            "error"
+        )
+        return redirect(url_for("customers.dashboard"))
+
+    if not re.fullmatch(r"[A-Z0-9]{5,30}", payment_reference):
+        flash(
+            "Enter a valid transaction code using letters and numbers.",
+            "error"
+        )
+        return redirect(url_for("customers.dashboard"))
+
+    # Check whether another purchase already uses this code.
+    duplicate = find_duplicate_payment_reference(
+        payment_reference,
+        exclude_purchase_id=purchase.id
     )
+
+    if duplicate:
+        flash(
+            "This M-Pesa transaction code has already been submitted "
+            "for another purchase. Please check your code or contact "
+            "customer care.",
+            "error"
+        )
+        return redirect(url_for("customers.dashboard"))
+
+    purchase.payment_reference = payment_reference
+
+    db.session.commit()
+
+    flash(
+        "Your M-Pesa transaction code has been submitted. "
+        "Your payment is awaiting verification.",
+        "success"
+    )
+
+    return redirect(url_for("customers.dashboard"))

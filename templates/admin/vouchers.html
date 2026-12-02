@@ -1,0 +1,602 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10243E">
+
+    <title>WiFi POS | Voucher Management</title>
+
+    <!-- Shared Theme -->
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: auto;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        h1, h2 {
+            color: var(--text-primary);
+        }
+
+        h1 {
+            font-size: 27px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid transparent;
+            padding: 10px 15px;
+            border-radius: 7px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: background .2s, border-color .2s;
+            white-space: nowrap;
+        }
+
+        .primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .secondary {
+            background: var(--secondary-button);
+            color: var(--secondary-button-text);
+            border-color: var(--border);
+        }
+
+        .secondary:hover {
+            background: var(--secondary-button-hover);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 23px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.04));
+        }
+
+        .stat p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .stat h2 {
+            font-size: 29px;
+            font-weight: 700;
+        }
+
+        .stat.total {
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat.paid {
+            border-left: 4px solid var(--success);
+        }
+
+        .stat.expired {
+            border-left: 4px solid var(--warning);
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 23px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.04));
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .panel-header h2 {
+            font-size: 19px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input, select {
+            padding: 11px 13px;
+            border: 1px solid var(--input-border);
+            border-radius: 7px;
+            background: var(--input-background);
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            min-height: 40px;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, .12);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .filters input {
+            min-width: 240px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        th, td {
+            padding: 15px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th {
+            background: var(--table-header);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        td {
+            color: var(--text-primary);
+        }
+
+        tbody tr {
+            background: var(--table-row);
+            transition: background .2s;
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--table-row-alt);
+        }
+
+        tbody tr:hover {
+            background: var(--table-row-hover);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .voucher {
+            font-family: Consolas, monospace;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--primary);
+            background: var(--surface-secondary);
+            border: 1px solid var(--border);
+            padding: 7px 10px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .status.paid {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .status.expired {
+            background: var(--surface-secondary);
+            color: var(--text-secondary);
+        }
+
+        .status.pending {
+            background: var(--warning-light);
+            color: var(--warning);
+        }
+
+        .status.rejected,
+        .status.cancelled {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+            white-space: normal;
+            line-height: 1.7;
+        }
+
+        .copy-btn {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .table-note {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 850px) {
+            .container {
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .panel-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .filters {
+                width: 100%;
+            }
+
+            .filters input {
+                flex: 1;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .header-actions {
+                width: 100%;
+            }
+
+            .header-actions .btn {
+                flex: 1;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .stat {
+                padding: 18px;
+            }
+
+            .stat h2 {
+                font-size: 25px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filters input,
+            .filters select,
+            .filters button,
+            .filters a {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Page Header -->
+    <div class="header">
+        <div>
+            <h1>Voucher Management</h1>
+            <p>View, search and manage WiFi vouchers issued to customers.</p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn secondary">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('routers.management') }}" class="btn primary">
+                Manage Routers
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="stats">
+
+        <div class="stat total">
+            <p>Total Vouchers</p>
+            <h2>{{ total_vouchers }}</h2>
+        </div>
+
+        <div class="stat paid">
+            <p>Paid Vouchers</p>
+            <h2>{{ active_vouchers }}</h2>
+        </div>
+
+        <div class="stat expired">
+            <p>Expired Purchases</p>
+            <h2>{{ expired_vouchers }}</h2>
+        </div>
+
+    </div>
+
+    <!-- Voucher Management -->
+    <div class="panel">
+
+        <div class="panel-header">
+            <h2>Issued Vouchers</h2>
+
+            <form method="GET" class="filters">
+
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ search }}"
+                    placeholder="Search voucher or package..."
+                >
+
+                <select name="router_id">
+                    <option value="">All Routers</option>
+
+                    {% for router in routers %}
+                        <option
+                            value="{{ router.id }}"
+                            {% if selected_router_id == router.id %}selected{% endif %}
+                        >
+                            {{ router.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="btn primary">
+                    Search
+                </button>
+
+                <a href="{{ url_for('vouchers.management') }}"
+                   class="btn secondary">
+                    Clear Filters
+                </a>
+
+            </form>
+        </div>
+
+        <!-- Voucher Table -->
+        <div class="table-wrapper">
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Voucher</th>
+                        <th>Purchase ID</th>
+                        <th>Package</th>
+                        <th>Router</th>
+                        <th>Amount</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Issued</th>
+                        <th>Expiry</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for purchase in vouchers %}
+
+                        <tr>
+
+                            <td>
+                                <span class="voucher">
+                                    {{ purchase.voucher_code }}
+                                </span>
+                            </td>
+
+                            <td>#{{ purchase.id }}</td>
+
+                            <td>{{ purchase.package_name }}</td>
+
+                            <td>
+                                {% if purchase.router %}
+                                    {{ purchase.router.name }}
+                                {% else %}
+                                    Unassigned
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                KES {{ "%.2f"|format(purchase.amount) }}
+                            </td>
+
+                            <td>
+                                {{ purchase.duration_value }}
+                                {{ purchase.duration_unit }}
+                            </td>
+
+                            <td>
+                                <span class="status {{ purchase.status|lower }}">
+                                    {{ purchase.status }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ purchase.activated_at or "Not activated" }}
+                            </td>
+
+                            <td>
+                                {{ purchase.expires_at or "Not set" }}
+                            </td>
+
+                            <td>
+                                <button
+                                    type="button"
+                                    class="btn secondary copy-btn"
+                                    data-voucher="{{ purchase.voucher_code|e }}"
+                                    onclick="copyVoucher(this)"
+                                >
+                                    Copy
+                                </button>
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+                            <td colspan="10" class="empty">
+                                No vouchers have been issued yet.<br>
+                                Confirm a pending purchase to generate a voucher.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+        </div>
+
+        <p class="table-note">
+            Scroll horizontally on smaller screens to view all voucher details.
+        </p>
+
+    </div>
+
+</div>
+
+<script>
+    async function copyVoucher(button) {
+        const code = button.dataset.voucher;
+
+        if (!code) {
+            alert("Voucher code is unavailable.");
+            return;
+        }
+
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(code);
+            } else {
+                const textArea = document.createElement("textarea");
+                textArea.value = code;
+                textArea.style.position = "fixed";
+                textArea.style.opacity = "0";
+
+                document.body.appendChild(textArea);
+                textArea.select();
+
+                const copied = document.execCommand("copy");
+                textArea.remove();
+
+                if (!copied) {
+                    throw new Error("Copy failed");
+                }
+            }
+
+            const originalText = button.textContent;
+            button.textContent = "Copied!";
+
+            setTimeout(function () {
+                button.textContent = originalText;
+            }, 1500);
+
+        } catch (error) {
+            alert("Could not copy voucher. Please copy it manually: " + code);
+        }
+    }
+</script>
+
+</body>
+</html>

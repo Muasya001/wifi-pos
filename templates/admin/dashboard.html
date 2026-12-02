@@ -4,19 +4,137 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10243E">
     <title>WiFi POS | Admin Dashboard</title>
 
+    <script>
+        (function () {
+            try {
+                const savedTheme = localStorage.getItem("wifiPosTheme");
+                document.documentElement.setAttribute(
+                    "data-theme",
+                    savedTheme === "dark" ? "dark" : "light"
+                );
+            } catch (error) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
+        :root {
+            color-scheme: light;
+
+            --background: #E8EDF5;
+            --surface: #FFFFFF;
+            --surface-soft: #F8FAFD;
+            --sidebar: #10243E;
+            --sidebar-hover: #1D3A5B;
+            --sidebar-active: #24486E;
+
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --primary-soft: #EFF6FF;
+
+            --text: #172B4D;
+            --text-secondary: #52647C;
+            --muted: #718096;
+
+            --border: #DCE3ED;
+            --border-strong: #CBD5E1;
+            --table-header: #F5F7FB;
+            --table-hover: #F3F6FB;
+
+            --green: #15803D;
+            --green-bg: #DCFCE7;
+            --amber: #B45309;
+            --amber-bg: #FEF3C7;
+            --red: #B91C1C;
+            --red-bg: #FEE2E2;
+            --purple: #6D28D9;
+            --purple-bg: #EDE9FE;
+
+            --shadow: 0 2px 8px rgba(15, 35, 65, 0.045);
+            --shadow-hover: 0 8px 24px rgba(15, 35, 65, 0.09);
+
+            --radius: 12px;
+            --radius-small: 8px;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
+
+            --background: #111827;
+            --surface: #1F2937;
+            --surface-soft: #273449;
+            --sidebar: #0B1423;
+            --sidebar-hover: #1B2B43;
+            --sidebar-active: #263D5C;
+
+            --primary: #3B82F6;
+            --primary-hover: #2563EB;
+            --primary-soft: #1E3A5F;
+
+            --text: #F1F5F9;
+            --text-secondary: #CBD5E1;
+            --muted: #A1AEC0;
+
+            --border: #37465A;
+            --border-strong: #4B5C72;
+            --table-header: #273449;
+            --table-hover: #29384D;
+
+            --green: #4ADE80;
+            --green-bg: #153B2A;
+            --amber: #FBBF24;
+            --amber-bg: #45351A;
+            --red: #F87171;
+            --red-bg: #48252B;
+            --purple: #C4B5FD;
+            --purple-bg: #352B50;
+
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.22);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f9;
-            color: #1f2937;
+            font-family: Inter, -apple-system, BlinkMacSystemFont,
+                "Segoe UI", Roboto, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            background: var(--background);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        button, input, select, textarea {
+            font: inherit;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        button:focus-visible,
+        a:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 3px solid rgba(59, 130, 246, 0.35);
+            outline-offset: 2px;
         }
 
         .layout {
@@ -24,136 +142,448 @@
             min-height: 100vh;
         }
 
+        /* SIDEBAR */
+
         .sidebar {
             width: 250px;
-            background: #0b1f3a;
-            color: white;
-            padding: 25px 15px;
+            flex-shrink: 0;
+            background: var(--sidebar);
+            color: #FFFFFF;
+            padding: 26px 15px;
             position: fixed;
+            inset: 0 auto 0 0;
             height: 100vh;
             overflow-y: auto;
+            z-index: 20;
         }
 
         .brand {
-            font-size: 23px;
-            font-weight: bold;
-            margin-bottom: 35px;
-            padding: 0 10px;
+            font-size: 24px;
+            font-weight: 800;
+            padding: 0 12px;
+            letter-spacing: -0.8px;
+            line-height: 1.2;
         }
 
         .brand span {
-            color: #38bdf8;
+            color: #60A5FA;
+        }
+
+        .sidebar-subtitle {
+            color: #A3B4C9;
+            font-size: 11px;
+            padding: 8px 12px 27px;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .nav-label {
+            color: #8297B1;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.3px;
+            padding: 17px 12px 9px;
         }
 
         .nav-link {
-            display: block;
-            padding: 13px 15px;
-            margin-bottom: 7px;
-            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 42px;
+            padding: 10px 13px;
+            margin-bottom: 4px;
+            color: #C6D2E1;
             text-decoration: none;
             border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
             cursor: pointer;
-            font-size: 14px;
+            transition: background 0.18s ease, color 0.18s ease;
+            border-left: 3px solid transparent;
         }
 
-        .nav-link:hover,
-        .nav-link.active {
-            background: #183657;
-            color: white;
+        .nav-link:hover {
+            background: var(--sidebar-hover);
+            color: #FFFFFF;
         }
+
+        .nav-link.active {
+            background: var(--sidebar-active);
+            color: #FFFFFF;
+            border-left-color: #60A5FA;
+            font-weight: 650;
+        }
+
+        .nav-icon {
+            width: 19px;
+            flex-shrink: 0;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .logout-link {
+            margin-top: 28px;
+            padding-top: 15px;
+            border-top: 1px solid #29415E;
+        }
+
+        /* MAIN CONTENT */
 
         .main {
             margin-left: 250px;
             width: calc(100% - 250px);
-            padding: 30px;
+            padding: 30px 34px 45px;
+            min-width: 0;
         }
 
         .topbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 15px;
-            margin-bottom: 30px;
+            gap: 18px;
             flex-wrap: wrap;
+            margin-bottom: 25px;
         }
 
         .topbar h1 {
-            font-size: 27px;
-            color: #0b1f3a;
+            font-size: 26px;
+            line-height: 1.25;
+            font-weight: 750;
+            letter-spacing: -0.6px;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .topbar p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5;
         }
 
         .admin-info {
-            color: #64748b;
-            font-size: 14px;
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 9px 15px;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            box-shadow: var(--shadow);
         }
+
+        .admin-avatar {
+            display: inline-flex;
+            width: 34px;
+            height: 34px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #DBEAFE;
+            color: #1D4ED8;
+            font-weight: 750;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        /* ROUTER FILTER */
+
+        .filter-panel {
+            background: var(--surface);
+            padding: 17px 20px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow);
+        }
+
+        .filter-panel label {
+            display: block;
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 750;
+            margin-bottom: 7px;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-panel select {
+            min-width: 245px;
+            min-height: 42px;
+            padding: 10px 13px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-small);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .filter-panel select:focus,
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus,
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 9px;
+            flex-wrap: wrap;
+        }
+
+        /* BUTTONS */
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            border: 1px solid transparent;
+            padding: 9px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.3;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background 0.18s ease, border-color 0.18s ease,
+                color 0.18s ease, transform 0.18s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--green-bg);
+            color: #166534;
+            border-color: #BBF7D0;
+        }
+
+        .btn-success:hover {
+            background: #BBF7D0;
+        }
+
+        .btn-danger {
+            background: var(--red-bg);
+            color: #991B1B;
+            border-color: #FECACA;
+        }
+
+        .btn-danger:hover {
+            background: #FECACA;
+        }
+
+        .btn-secondary {
+            background: var(--surface-soft);
+            color: var(--text-secondary);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--table-hover);
+        }
+
+        .btn-light {
+            background: var(--primary-soft);
+            color: #1D4ED8;
+            border-color: var(--border);
+        }
+
+        .btn-light:hover {
+            background: var(--primary-soft);
+        }
+
+        /* SECTIONS */
 
         .section {
             display: none;
+            animation: fadeIn 0.2s ease;
         }
 
         .section.active {
             display: block;
         }
 
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* STAT CARDS */
+
         .stats {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 23px;
         }
 
         .stat-card {
-            background: white;
-            padding: 22px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            background: var(--surface);
+            padding: 19px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            min-width: 0;
+            position: relative;
+            transition: box-shadow 0.18s ease, transform 0.18s ease;
+        }
+
+        .stat-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .stat-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 15px;
         }
 
         .stat-card p {
-            color: #64748b;
-            font-size: 14px;
-            margin-bottom: 12px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 650;
+            line-height: 1.4;
         }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 750;
+            flex-shrink: 0;
+        }
+
+        .icon-blue { background: #DBEAFE; color: #1D4ED8; }
+        .icon-green { background: var(--green-bg); color: var(--green); }
+        .icon-amber { background: var(--amber-bg); color: var(--amber); }
+        .icon-purple { background: var(--purple-bg); color: var(--purple); }
+        .icon-red { background: var(--red-bg); color: var(--red); }
 
         .stat-card h2 {
-            font-size: 29px;
-            color: #0b1f3a;
+            color: var(--text);
+            font-size: 25px;
+            line-height: 1.25;
+            font-weight: 750;
+            letter-spacing: -0.5px;
+            overflow-wrap: anywhere;
+            font-variant-numeric: tabular-nums;
         }
 
+        .stat-card small {
+            display: block;
+            margin-top: 7px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .stat-card.revenue {
+            background: linear-gradient(135deg, #163B63, #245B91);
+            border: 1px solid #245B91;
+        }
+
+        .stat-card.revenue p,
+        .stat-card.revenue h2,
+        .stat-card.revenue small {
+            color: #FFFFFF;
+        }
+
+        .stat-card.revenue .stat-icon {
+            background: rgba(255, 255, 255, 0.16);
+            color: #FFFFFF;
+        }
+
+        /* PANELS */
+
         .panel {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
-            margin-bottom: 25px;
+            background: var(--surface);
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 21px;
+            min-width: 0;
         }
 
         .panel-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 15px;
+            gap: 14px;
             margin-bottom: 20px;
             flex-wrap: wrap;
         }
 
         .panel h2 {
-            color: #0b1f3a;
-            font-size: 20px;
+            color: var(--text);
+            font-size: 16px;
+            line-height: 1.35;
+            font-weight: 750;
         }
 
-        .search-input {
-            padding: 10px 12px;
-            border: 1px solid #dbe2ea;
-            border-radius: 7px;
-            width: 250px;
-            max-width: 100%;
-            font-size: 14px;
+        .panel-subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 5px;
+            line-height: 1.5;
         }
+
+        /* ANALYTICS */
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+            gap: 18px;
+            margin-bottom: 21px;
+        }
+
+        .charts-grid .panel { margin-bottom: 0; }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 285px;
+        }
+
+        .chart-container.small { height: 255px; }
+        .chart-full { margin-bottom: 21px; }
+
+        /* TABLES */
 
         .table-wrapper {
             width: 100%;
             overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 9px;
         }
 
         table {
@@ -163,73 +593,46 @@
         }
 
         th, td {
-            padding: 14px 12px;
+            padding: 13px;
             text-align: left;
-            border-bottom: 1px solid #e8edf3;
-            font-size: 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            line-height: 1.5;
         }
 
         th {
-            color: #64748b;
-            font-weight: 600;
-            background: #f8fafc;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 750;
+            background: var(--table-header);
+            white-space: nowrap;
+            letter-spacing: 0.2px;
         }
 
         td {
-            color: #334155;
+            color: var(--text-secondary);
+            vertical-align: middle;
         }
 
-        .btn {
-            border: none;
-            padding: 9px 13px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-block;
-        }
+        tbody tr { transition: background 0.15s ease; }
+        tbody tr:hover { background: var(--table-hover); }
+        tbody tr:last-child td { border-bottom: none; }
+        td strong { color: var(--text); font-weight: 700; }
 
-        .btn-primary {
-            background: #0b1f3a;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #183657;
-        }
-
-        .btn-primary:disabled {
-            background: #94a3b8;
-            cursor: not-allowed;
-        }
-
-        .btn-success {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .btn-danger {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .btn-secondary {
-            background: #e2e8f0;
-            color: #334155;
-        }
+        /* FORMS */
 
         .form-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 15px;
+            gap: 16px;
             margin-top: 20px;
         }
 
         .form-group label {
             display: block;
-            font-size: 13px;
-            color: #64748b;
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 650;
             margin-bottom: 7px;
         }
 
@@ -237,144 +640,450 @@
         .form-group select,
         .form-group textarea {
             width: 100%;
-            padding: 11px;
-            border: 1px solid #dbe2ea;
-            border-radius: 7px;
-            font-size: 14px;
-            background: white;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-size: 13px;
+            background: var(--surface);
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
 
-        .form-group textarea {
-            resize: vertical;
-            min-height: 80px;
+        .form-group input::placeholder,
+        .form-group textarea::placeholder,
+        .search-input::placeholder {
+            color: var(--muted);
         }
 
-        .form-submit {
-            margin-top: 20px;
-        }
+        .form-group textarea { resize: vertical; min-height: 90px; }
+        .form-submit { margin-top: 19px; }
+
+        /* STATUS LABELS */
 
         .status {
-            display: inline-block;
-            padding: 5px 9px;
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 10px;
             border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
+            font-size: 10px;
+            font-weight: 750;
             text-transform: capitalize;
+            white-space: nowrap;
         }
 
-        .status-active,
-        .status-paid {
-            background: #dcfce7;
-            color: #166534;
+        .status-active, .status-paid {
+            background: var(--green-bg);
+            color: var(--green);
         }
 
-        .status-inactive,
-        .status-suspended,
-        .status-failed {
-            background: #fee2e2;
-            color: #991b1b;
+        .status-inactive, .status-suspended,
+        .status-failed, .status-rejected {
+            background: var(--red-bg);
+            color: var(--red);
         }
 
         .status-pending {
-            background: #fef3c7;
-            color: #92400e;
+            background: var(--amber-bg);
+            color: var(--amber);
         }
 
         .status-expired {
-            background: #e2e8f0;
-            color: #475569;
+            background: var(--surface-soft);
+            color: var(--text-secondary);
         }
 
-        .flash-messages {
-            margin-bottom: 20px;
-        }
+        /* MESSAGES */
+
+        .flash-messages { margin-bottom: 20px; }
 
         .flash {
-            padding: 13px 16px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            font-size: 14px;
+            padding: 12px 15px;
+            border-radius: 9px;
+            margin-bottom: 9px;
+            font-size: 13px;
+            line-height: 1.5;
+            border: 1px solid transparent;
         }
 
-        .flash.success {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .flash.error {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .flash.warning {
-            background: #fef3c7;
-            color: #92400e;
-        }
-
-        .empty-message {
-            text-align: center;
-            padding: 25px;
-            color: #64748b;
-        }
+        .flash.success { background: var(--green-bg); color: var(--green); border-color: var(--border); }
+        .flash.error { background: var(--red-bg); color: var(--red); border-color: var(--border); }
+        .flash.warning { background: var(--amber-bg); color: var(--amber); border-color: var(--border); }
+        .flash.info { background: var(--primary-soft); color: var(--primary); border-color: var(--border); }
 
         .notice {
             padding: 13px 15px;
             margin-top: 15px;
+            border-radius: 9px;
+            background: var(--amber-bg);
+            border: 1px solid var(--border);
+            color: var(--amber);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 28px;
+            color: var(--muted);
+        }
+
+        .muted { color: var(--muted); }
+
+        /* QUICK ACTIONS */
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+        }
+
+        .quick-action {
+            display: block;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 17px;
+            text-decoration: none;
+            color: var(--text);
+            font-weight: 700;
+            font-size: 13px;
+            transition: background 0.18s ease, border-color 0.18s ease,
+                transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .quick-action:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .quick-action span {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 400;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        /* SEARCH */
+
+        .search-input {
+            min-height: 40px;
+            padding: 9px 12px;
+            border: 1px solid var(--border-strong);
             border-radius: 8px;
-            background: #fef3c7;
-            color: #92400e;
+            font-size: 12px;
+            min-width: 220px;
+            outline: none;
+            color: var(--text);
+            background: var(--surface);
+        }
+
+        /* APPEARANCE SETTINGS */
+
+        .appearance-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            background: var(--surface-soft);
+            margin-top: 20px;
+        }
+
+        .appearance-options {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .theme-option {
+            text-align: left;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .theme-option:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+
+        .theme-option.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+        }
+
+        .theme-preview {
+            height: 100px;
+            display: flex;
+            overflow: hidden;
+            border-radius: 8px;
+            margin-bottom: 13px;
+            border: 1px solid var(--border);
+        }
+
+        .preview-sidebar {
+            width: 25%;
+            background: #10243E;
+        }
+
+        .preview-light {
+            flex: 1;
+            padding: 12px;
+            background: #E8EDF5;
+        }
+
+        .preview-light-card {
+            height: 48px;
+            background: #FFFFFF;
+            border-radius: 5px;
+            border: 1px solid #DCE3ED;
+        }
+
+        .preview-dark {
+            flex: 1;
+            padding: 12px;
+            background: #111827;
+        }
+
+        .preview-dark-card {
+            height: 48px;
+            background: #1F2937;
+            border-radius: 5px;
+            border: 1px solid #37465A;
+        }
+
+        .theme-option strong {
+            display: block;
             font-size: 14px;
+            margin-bottom: 4px;
         }
 
-        .logout-link {
-            margin-top: 25px;
-            border-top: 1px solid #233b59;
-            padding-top: 20px;
+        .theme-option small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.5;
         }
 
-        .payment-reference-input {
-            width: 150px;
-            padding: 8px;
-            margin-bottom: 8px;
-            border: 1px solid #dbe2ea;
-            border-radius: 6px;
+        .theme-current {
+            display: inline-block;
+            margin-top: 12px;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* DARK MODE FINISHING DETAILS */
+
+        html[data-theme="dark"] .btn-success {
+            color: #86EFAC;
+            border-color: #28583D;
+        }
+
+        html[data-theme="dark"] .btn-danger {
+            color: #FCA5A5;
+            border-color: #67363B;
+        }
+
+        html[data-theme="dark"] .btn-light {
+            color: #BFDBFE;
+            border-color: #385477;
+        }
+
+        html[data-theme="dark"] .icon-blue {
+            background: #1E3A5F;
+            color: #93C5FD;
+        }
+
+        html[data-theme="dark"] .icon-green {
+            background: #153B2A;
+            color: #86EFAC;
+        }
+
+        html[data-theme="dark"] .icon-amber {
+            background: #45351A;
+            color: #FCD34D;
+        }
+
+        html[data-theme="dark"] .icon-purple {
+            background: #352B50;
+            color: #C4B5FD;
+        }
+
+        html[data-theme="dark"] .icon-red {
+            background: #48252B;
+            color: #FCA5A5;
+        }
+
+        html[data-theme="dark"] .admin-avatar {
+            background: #1E3A5F;
+            color: #BFDBFE;
+        }
+
+        html[data-theme="dark"] .stat-card.revenue {
+            background: linear-gradient(135deg, #173A60, #1E4D7A);
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1200px) {
+            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .charts-grid { grid-template-columns: 1fr; }
         }
 
         @media (max-width: 900px) {
-            .sidebar {
-                width: 210px;
-            }
-
+            .sidebar { width: 215px; }
             .main {
-                margin-left: 210px;
-                width: calc(100% - 210px);
-                padding: 20px;
+                margin-left: 215px;
+                width: calc(100% - 215px);
+                padding: 24px 21px 35px;
             }
+            .topbar h1 { font-size: 24px; }
         }
 
         @media (max-width: 650px) {
-            .layout {
-                display: block;
-            }
+            .layout { display: block; }
 
             .sidebar {
                 position: relative;
                 width: 100%;
                 height: auto;
+                max-height: none;
+                padding: 17px 12px;
+            }
+
+            .brand { font-size: 22px; }
+            .sidebar-subtitle { padding-bottom: 10px; }
+            .nav-label { padding-top: 12px; }
+
+            .nav-link {
+                display: inline-flex;
+                min-height: 35px;
+                padding: 8px 10px;
+                margin: 2px;
+                font-size: 11px;
+                gap: 7px;
+            }
+
+            .nav-icon { width: 15px; font-size: 13px; }
+
+            .logout-link {
+                margin-top: 10px;
+                padding-top: 9px;
             }
 
             .main {
                 margin-left: 0;
                 width: 100%;
-                padding: 18px;
+                padding: 19px 13px 30px;
             }
 
-            .brand {
-                margin-bottom: 20px;
+            .topbar {
+                align-items: flex-start;
+                margin-bottom: 19px;
             }
 
-            .search-input {
-                width: 100%;
+            .topbar h1 { font-size: 22px; }
+            .topbar p { font-size: 12px; }
+
+            .admin-info {
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+
+            .admin-avatar {
+                width: 29px;
+                height: 29px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                margin-bottom: 17px;
+            }
+
+            .stat-card {
+                padding: 13px;
+                border-radius: 10px;
+            }
+
+            .stat-card h2 { font-size: 20px; }
+            .stat-card p { font-size: 10px; }
+            .stat-card small { font-size: 10px; }
+            .stat-top { margin-bottom: 12px; }
+
+            .stat-icon {
+                width: 29px;
+                height: 29px;
+                font-size: 13px;
+            }
+
+            .filter-panel {
+                align-items: stretch;
+                padding: 14px;
+                margin-bottom: 18px;
+            }
+
+            .filter-panel > div { width: 100%; }
+            .filter-panel select { width: 100%; min-width: 0; }
+            .filter-actions { display: flex; }
+            .filter-actions .btn { flex: 1; }
+
+            .panel {
+                padding: 15px;
+                margin-bottom: 16px;
+            }
+
+            .panel-header {
+                align-items: flex-start;
+                margin-bottom: 15px;
+            }
+
+            .panel h2 { font-size: 15px; }
+            .chart-container { height: 245px; }
+            .chart-container.small { height: 235px; }
+
+            .charts-grid {
+                gap: 15px;
+                margin-bottom: 16px;
+            }
+
+            .search-input { width: 100%; min-width: 0; }
+            .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+            .quick-action {
+                padding: 13px;
+                font-size: 12px;
+            }
+
+            .quick-action span { font-size: 10px; }
+            th, td { padding: 11px 10px; }
+
+            .appearance-options {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .quick-actions { grid-template-columns: 1fr; }
+            .filter-actions { flex-direction: column; }
+            .filter-actions .btn { width: 100%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
             }
         }
     </style>
@@ -384,151 +1093,257 @@
 
 <div class="layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
+        <div class="brand">WiFi <span>POS</span></div>
+        <div class="sidebar-subtitle">Administration</div>
 
-        <div class="brand">
-            WiFi <span>POS</span>
-        </div>
+        <div class="nav-label">Main menu</div>
 
-        <a class="nav-link active"
-           onclick="showSection('overview', this)">
-            Overview
+        <a class="nav-link active" onclick="showSection('overview', this)">
+            <span class="nav-icon">▦</span> Overview
+        </a>
+
+        <a class="nav-link" onclick="showSection('customers', this)">
+            <span class="nav-icon">♙</span> Customers
+        </a>
+
+        <a class="nav-link" id="packagesNav" onclick="showSection('packages', this)">
+            <span class="nav-icon">◈</span> WiFi Packages
+        </a>
+
+        <a class="nav-link" onclick="showSection('payments', this)">
+            <span class="nav-icon">▤</span> Payments
         </a>
 
         <a class="nav-link"
-           onclick="showSection('customers', this)">
-            Customers
+           href="{{ url_for('admin.purchase_management', router_id=selected_router_id) if selected_router_id else url_for('admin.purchase_management') }}">
+            <span class="nav-icon">▣</span> Purchases
         </a>
 
-        <a class="nav-link"
-           onclick="showSection('packages', this)">
-            WiFi Packages
+        <div class="nav-label">Network</div>
+
+        <a class="nav-link" href="{{ url_for('routers.management') }}">
+            <span class="nav-icon">⌘</span> Router Management
         </a>
 
-        <a class="nav-link"
-           onclick="showSection('payments', this)">
-            Payments
+        <a class="nav-link" href="{{ url_for('admin.router_analytics') }}">
+            <span class="nav-icon">▥</span> Router Analytics
         </a>
 
-        <a class="nav-link"
-           href="{{ url_for('admin.purchase_management') }}">
-            Purchases
+        <a class="nav-link" onclick="showSection('sessions', this)">
+            <span class="nav-icon">◉</span> WiFi Sessions
         </a>
 
-        <a class="nav-link"
-           onclick="showSection('vouchers', this)">
-            Vouchers
+        <div class="nav-label">Business</div>
+
+        <a class="nav-link" onclick="showSection('reports', this)">
+            <span class="nav-icon">▧</span> Reports
         </a>
 
-        <a class="nav-link"
-           onclick="showSection('sessions', this)">
-            WiFi Sessions
+        <a class="nav-link" href="{{ url_for('vouchers.management') }}">
+            <span class="nav-icon">▤</span> Vouchers
         </a>
 
-        <a class="nav-link"
-           href="{{ url_for('routers.management') }}">
-            Router Management
+        <a class="nav-link" onclick="showSection('staff', this)">
+            <span class="nav-icon">♧</span> Staff
         </a>
 
-        <a class="nav-link"
-           onclick="showSection('reports', this)">
-            Reports
-        </a>
-
-        <a class="nav-link"
-           onclick="showSection('staff', this)">
-            Staff
-        </a>
-
-        <a class="nav-link"
-           onclick="showSection('settings', this)">
-            Settings
+        <a class="nav-link" onclick="showSection('settings', this)">
+            <span class="nav-icon">⚙</span> Settings
         </a>
 
         <div class="logout-link">
-            <a class="nav-link"
-               href="{{ url_for('auth.logout') }}">
-                Logout
+            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">↪</span> Logout
             </a>
         </div>
-
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="main">
 
         <div class="topbar">
-            <h1>Admin Dashboard</h1>
+            <div>
+                <h1>Dashboard Overview</h1>
+                <p>Monitor your WiFi business and manage daily operations.</p>
+            </div>
 
             <div class="admin-info">
-                Welcome, {{ username }}
+                <span class="admin-avatar">A</span>
+                Welcome, <strong>{{ username }}</strong>
             </div>
         </div>
 
-        <!-- FLASH MESSAGES -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 <div class="flash-messages">
                     {% for category, message in messages %}
-                        <div class="flash {{ category }}">
-                            {{ message }}
-                        </div>
+                        <div class="flash {{ category }}">{{ message }}</div>
                     {% endfor %}
                 </div>
             {% endif %}
         {% endwith %}
 
+        <div class="filter-panel">
+            <div>
+                <label for="routerFilter">DASHBOARD VIEW</label>
+                <select id="routerFilter" onchange="filterRouter()">
+                    <option value="">All routers</option>
+                    {% for router in routers %}
+                        <option value="{{ router.id }}"
+                            {% if selected_router_id == router.id %}selected{% endif %}>
+                            {{ router.name }}
+                            {% if router.location %} - {{ router.location }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <a class="btn btn-secondary" href="{{ url_for('admin.dashboard') }}">
+                    All Routers
+                </a>
+                <a class="btn btn-primary" href="{{ url_for('routers.management') }}">
+                    + Manage Routers
+                </a>
+            </div>
+
+            {% if selected_router %}
+                <div>
+                    <span class="status status-active">
+                        Viewing: {{ selected_router.name }}
+                    </span>
+                </div>
+            {% endif %}
+        </div>
+
         <!-- OVERVIEW -->
+
         <section id="overview" class="section active">
 
             <div class="stats">
+                <div class="stat-card revenue">
+                    <div class="stat-top">
+                        <p>Confirmed Revenue</p>
+                        <span class="stat-icon">KES</span>
+                    </div>
+                    <h2>KES {{ "{:,.2f}".format(total_revenue) }}</h2>
+                    <small>Confirmed paid purchases</small>
+                </div>
 
                 <div class="stat-card">
-                    <p>Total Customers</p>
+                    <div class="stat-top">
+                        <p>Total Customers</p>
+                        <span class="stat-icon icon-blue">♙</span>
+                    </div>
                     <h2>{{ total_customers }}</h2>
+                    <small>Registered and guest customers</small>
                 </div>
 
                 <div class="stat-card">
-                    <p>Active Customers</p>
+                    <div class="stat-top">
+                        <p>Registered Active</p>
+                        <span class="stat-icon icon-green">✓</span>
+                    </div>
                     <h2>{{ active_customers }}</h2>
+                    <small>Active registered accounts</small>
                 </div>
 
                 <div class="stat-card">
-                    <p>Suspended Customers</p>
-                    <h2>{{ suspended_customers }}</h2>
+                    <div class="stat-top">
+                        <p>Guest Customers</p>
+                        <span class="stat-icon icon-purple">♧</span>
+                    </div>
+                    <h2>{{ guest_customer_count }}</h2>
+                    <small>Customers identified through guest purchases</small>
                 </div>
 
                 <div class="stat-card">
-                    <p>Total WiFi Packages</p>
-                    <h2>{{ total_packages }}</h2>
-                </div>
-
-                <div class="stat-card">
-                    <p>Active WiFi Packages</p>
-                    <h2>{{ active_packages }}</h2>
-                </div>
-
-                <div class="stat-card">
-                    <p>Total Purchases</p>
+                    <div class="stat-top">
+                        <p>Total Purchases</p>
+                        <span class="stat-icon icon-blue">▣</span>
+                    </div>
                     <h2>{{ total_purchases }}</h2>
+                    <small>All purchase statuses</small>
                 </div>
 
                 <div class="stat-card">
-                    <p>Pending Purchases</p>
+                    <div class="stat-top">
+                        <p>Pending Payments</p>
+                        <span class="stat-icon icon-amber">◷</span>
+                    </div>
                     <h2>{{ pending_purchases }}</h2>
+                    <small>Awaiting payment confirmation</small>
                 </div>
 
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <p>WiFi Packages</p>
+                        <span class="stat-icon icon-purple">◈</span>
+                    </div>
+                    <h2>{{ total_packages }}</h2>
+                    <small>{{ active_packages }} currently active</small>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <p>Suspended Accounts</p>
+                        <span class="stat-icon icon-red">!</span>
+                    </div>
+                    <h2>{{ suspended_customers }}</h2>
+                    <small>Registered customer accounts</small>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Revenue Performance</h2>
+                            <p class="panel-subtitle">Confirmed sales over the last seven days</p>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Purchase Status</h2>
+                            <p class="panel-subtitle">Breakdown of purchase records</p>
+                        </div>
+                    </div>
+                    <div class="chart-container small">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel chart-full">
+                <div class="panel-header">
+                    <div>
+                        <h2>Router Revenue Comparison</h2>
+                        <p class="panel-subtitle">Confirmed revenue generated by each router</p>
+                    </div>
+                    <a class="btn btn-light" href="{{ url_for('admin.router_analytics') }}">
+                        Detailed Analytics →
+                    </a>
+                </div>
+                <div class="chart-container">
+                    <canvas id="routerChart"></canvas>
+                </div>
             </div>
 
             <div class="panel">
-
                 <div class="panel-header">
-                    <h2>Recent Purchases</h2>
-
+                    <div>
+                        <h2>Recent Purchases</h2>
+                        <p class="panel-subtitle">Latest purchase activity</p>
+                    </div>
                     <a class="btn btn-primary"
-                       href="{{ url_for('admin.purchase_management') }}">
-                        View Purchases
+                       href="{{ url_for('admin.purchase_management', router_id=selected_router_id) if selected_router_id else url_for('admin.purchase_management') }}">
+                        View All Purchases →
                     </a>
                 </div>
 
@@ -537,204 +1352,203 @@
                         <thead>
                             <tr>
                                 <th>Purchase ID</th>
-                                <th>Customer / Guest ID</th>
+                                <th>Customer</th>
                                 <th>Package</th>
+                                <th>Router</th>
                                 <th>Amount</th>
                                 <th>Status</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
-
                         <tbody>
-                            {% for purchase in purchases[:5] %}
+                            {% for purchase in purchases %}
                                 <tr>
-                                    <td>#{{ purchase.id }}</td>
-
+                                    <td><strong>#{{ purchase.id }}</strong></td>
                                     <td>
                                         {% if purchase.user_id %}
                                             Customer #{{ purchase.user_id }}
                                         {% elif purchase.guest_id %}
-                                            Guest: {{ purchase.guest_id[:12] }}...
+                                            Guest customer
                                         {% else %}
                                             Guest purchase
                                         {% endif %}
                                     </td>
-
                                     <td>{{ purchase.package_name }}</td>
-
-                                    <td>
-                                        KES {{ "%.2f"|format(purchase.amount) }}
-                                    </td>
-
+                                    <td>{{ purchase.router.name if purchase.router else "Unassigned" }}</td>
+                                    <td><strong>KES {{ "{:,.2f}".format(purchase.amount) }}</strong></td>
                                     <td>
                                         <span class="status status-{{ purchase.status }}">
                                             {{ purchase.status }}
                                         </span>
                                     </td>
+                                    <td>
+                                        <a class="btn btn-light"
+                                           href="{{ url_for('admin.purchase_detail', purchase_id=purchase.id) }}">
+                                            View
+                                        </a>
+                                    </td>
                                 </tr>
                             {% else %}
                                 <tr>
-                                    <td colspan="5" class="empty-message">
-                                        No purchases have been recorded yet.
+                                    <td colspan="7" class="empty-message">
+                                        No purchases found for this view.
                                     </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-
             </div>
 
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Quick Actions</h2>
+                        <p class="panel-subtitle">Shortcuts to common administration tasks</p>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <a class="quick-action" href="{{ url_for('routers.management') }}">
+                        Router Management
+                        <span>Add, edit and manage your routers</span>
+                    </a>
+
+                    <a class="quick-action" href="{{ url_for('admin.router_analytics') }}">
+                        Router Analytics
+                        <span>Compare router business performance</span>
+                    </a>
+
+                    <a class="quick-action" href="{{ url_for('admin.purchase_management') }}">
+                        Purchases
+                        <span>Review and confirm customer orders</span>
+                    </a>
+
+                    <a class="quick-action" href="#"
+                       onclick="showSection('packages', document.getElementById('packagesNav')); return false;">
+                        WiFi Packages
+                        <span>Create and manage WiFi packages</span>
+                    </a>
+
+                    <a class="quick-action" href="{{ url_for('vouchers.management') }}">
+                        Voucher Management
+                        <span>Manage internal WiFi vouchers</span>
+                    </a>
+                </div>
+            </div>
         </section>
 
         <!-- CUSTOMERS -->
+
         <section id="customers" class="section">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-top"><p>Registered Customers</p><span class="stat-icon icon-blue">♙</span></div>
+                    <h2>{{ customers|length }}</h2>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><p>Active Accounts</p><span class="stat-icon icon-green">✓</span></div>
+                    <h2>{{ active_customers }}</h2>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><p>Suspended Accounts</p><span class="stat-icon icon-red">!</span></div>
+                    <h2>{{ suspended_customers }}</h2>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><p>Guest Customers</p><span class="stat-icon icon-purple">♧</span></div>
+                    <h2>{{ guest_customer_count }}</h2>
+                </div>
+            </div>
 
             <div class="panel">
-
                 <div class="panel-header">
-                    <h2>Customer Management</h2>
-
-                    <input
-                        type="text"
-                        class="search-input"
-                        id="customerSearch"
-                        placeholder="Search customers..."
-                        onkeyup="searchCustomers()"
-                    >
+                    <div>
+                        <h2>Customer Management</h2>
+                        <p class="panel-subtitle">
+                            {% if selected_router %}
+                                Customers who have purchased through {{ selected_router.name }}
+                            {% else %}
+                                All registered customer accounts
+                            {% endif %}
+                        </p>
+                    </div>
+                    <input type="text" id="customerSearch" class="search-input"
+                           placeholder="Search customers..." onkeyup="searchCustomers()"
+                           aria-label="Search customers">
                 </div>
 
                 <div class="table-wrapper">
                     <table id="customersTable">
-
                         <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Username</th>
-                                <th>Status</th>
-                                <th>Registered</th>
-                                <th>Action</th>
-                            </tr>
+                            <tr><th>ID</th><th>Username</th><th>Status</th><th>Registered</th><th>Action</th></tr>
                         </thead>
-
                         <tbody>
                             {% for customer in customers %}
                                 <tr>
-                                    <td>{{ customer.id }}</td>
-                                    <td>{{ customer.username }}</td>
-
+                                    <td>#{{ customer.id }}</td>
+                                    <td><strong>{{ customer.username }}</strong></td>
                                     <td>
                                         {% if customer.is_active %}
-                                            <span class="status status-active">
-                                                Active
-                                            </span>
+                                            <span class="status status-active">Active</span>
                                         {% else %}
-                                            <span class="status status-suspended">
-                                                Suspended
-                                            </span>
+                                            <span class="status status-suspended">Suspended</span>
                                         {% endif %}
                                     </td>
-
                                     <td>{{ customer.created_at }}</td>
-
                                     <td>
-                                        <form
-                                            method="POST"
-                                            action="{{ url_for('admin.toggle_customer', customer_id=customer.id) }}"
-                                        >
-                                            <input
-                                                type="hidden"
-                                                name="csrf_token"
-                                                value="{{ csrf_token() }}"
-                                            >
-
+                                        <form method="POST"
+                                              action="{{ url_for('admin.toggle_customer', customer_id=customer.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             {% if customer.is_active %}
-                                                <button
-                                                    type="submit"
-                                                    class="btn btn-danger"
-                                                >
-                                                    Suspend
-                                                </button>
+                                                <button type="submit" class="btn btn-danger">Suspend</button>
                                             {% else %}
-                                                <button
-                                                    type="submit"
-                                                    class="btn btn-success"
-                                                >
-                                                    Activate
-                                                </button>
+                                                <button type="submit" class="btn btn-success">Activate</button>
                                             {% endif %}
                                         </form>
                                     </td>
                                 </tr>
-
                             {% else %}
-                                <tr>
-                                    <td colspan="5" class="empty-message">
-                                        No customers registered yet.
-                                    </td>
-                                </tr>
+                                <tr><td colspan="5" class="empty-message">No registered customers found for this view.</td></tr>
                             {% endfor %}
                         </tbody>
-
                     </table>
                 </div>
 
+                <div class="notice">
+                    Guest customers do not have registered accounts.
+                    Their purchase history is available in the Purchases section.
+                </div>
             </div>
-
         </section>
 
-        <!-- WIFI PACKAGES -->
+        <!-- PACKAGES -->
+
         <section id="packages" class="section">
-
             <div class="panel">
-
-                <h2>Create WiFi Package</h2>
+                <div class="panel-header">
+                    <div>
+                        <h2>Create WiFi Package</h2>
+                        <p class="panel-subtitle">Configure a package and assign it to a router</p>
+                    </div>
+                </div>
 
                 {% if routers %}
-
-                    <form method="POST"
-                          action="{{ url_for('packages.create_package') }}">
-
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="{{ csrf_token() }}"
-                        >
+                    <form method="POST" action="{{ url_for('packages.create_package') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                         <div class="form-grid">
-
                             <div class="form-group">
                                 <label>Package Name</label>
-                                <input
-                                    type="text"
-                                    name="name"
-                                    required
-                                    placeholder="Example: 1 Hour WiFi"
-                                >
+                                <input type="text" name="name" required placeholder="Example: 1 Hour WiFi">
                             </div>
-
                             <div class="form-group">
                                 <label>Price (KES)</label>
-                                <input
-                                    type="number"
-                                    name="price"
-                                    min="0.01"
-                                    step="0.01"
-                                    required
-                                    placeholder="Example: 35"
-                                >
+                                <input type="number" name="price" min="0.01" step="0.01" required placeholder="Example: 35">
                             </div>
-
                             <div class="form-group">
                                 <label>Duration</label>
-                                <input
-                                    type="number"
-                                    name="duration_value"
-                                    min="1"
-                                    required
-                                    placeholder="Example: 12"
-                                >
+                                <input type="number" name="duration_value" min="1" required placeholder="Example: 12">
                             </div>
-
                             <div class="form-group">
                                 <label>Duration Unit</label>
                                 <select name="duration_unit" required>
@@ -743,243 +1557,283 @@
                                     <option value="days">Days</option>
                                 </select>
                             </div>
-
                             <div class="form-group">
                                 <label>Select Router</label>
-
                                 <select name="router_id" required>
-                                    <option value="">
-                                        Choose a router
-                                    </option>
-
+                                    <option value="">Choose a router</option>
                                     {% for router in routers %}
-                                        <option value="{{ router.id }}">
-                                            {{ router.name }}
-                                            {% if router.location %}
-                                                - {{ router.location }}
-                                            {% endif %}
-                                        </option>
+                                        {% if router.is_active %}
+                                            <option value="{{ router.id }}"
+                                                {% if selected_router_id == router.id %}selected{% endif %}>
+                                                {{ router.name }}
+                                                {% if router.location %} - {{ router.location }}{% endif %}
+                                            </option>
+                                        {% endif %}
                                     {% endfor %}
                                 </select>
                             </div>
-
                         </div>
 
-                        <div class="form-group" style="margin-top: 15px;">
+                        <div class="form-group" style="margin-top:17px;">
                             <label>Description</label>
-                            <textarea
-                                name="description"
-                                placeholder="Describe this WiFi package"
-                            ></textarea>
+                            <textarea name="description" placeholder="Describe this WiFi package"></textarea>
                         </div>
 
                         <div class="form-submit">
-                            <button type="submit" class="btn btn-primary">
-                                Create Package
-                            </button>
+                            <button type="submit" class="btn btn-primary">+ Create Package</button>
                         </div>
-
                     </form>
-
                 {% else %}
-
                     <div class="notice">
-                        You haven't added any routers yet.
-                        Add your first router in Router Management before
-                        creating WiFi packages.
+                        You haven't added any routers yet. Add a router before creating WiFi packages.
                     </div>
-
-                    <div style="margin-top: 18px;">
-                        <a class="btn btn-primary"
-                           href="{{ url_for('routers.management') }}">
-                            Add Your First Router
-                        </a>
-                    </div>
-
+                    <a class="btn btn-primary" href="{{ url_for('routers.management') }}" style="margin-top:15px;">
+                        Add Your First Router
+                    </a>
                 {% endif %}
-
             </div>
 
             <div class="panel">
-
                 <div class="panel-header">
-                    <h2>WiFi Packages</h2>
+                    <div>
+                        <h2>WiFi Packages</h2>
+                        <p class="panel-subtitle">Packages available in the current dashboard view</p>
+                    </div>
                 </div>
 
                 <div class="table-wrapper">
                     <table>
-
                         <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Package</th>
-                                <th>Router</th>
-                                <th>Price</th>
-                                <th>Duration</th>
-                                <th>Status</th>
-                                <th>Action</th>
-                            </tr>
+                            <tr><th>ID</th><th>Package</th><th>Router</th><th>Price</th><th>Duration</th><th>Status</th><th>Action</th></tr>
                         </thead>
-
                         <tbody>
                             {% for package in packages %}
                                 <tr>
-                                    <td>{{ package.id }}</td>
-
-                                    <td>{{ package.name }}</td>
-
-                                    <td>
-                                        {% if package.router %}
-                                            {{ package.router.name }}
-                                        {% else %}
-                                            <span class="status status-pending">
-                                                Not assigned
-                                            </span>
-                                        {% endif %}
-                                    </td>
-
-                                    <td>
-                                        KES {{ "%.2f"|format(package.price) }}
-                                    </td>
-
-                                    <td>
-                                        {{ package.duration_value }}
-                                        {{ package.duration_unit }}
-                                    </td>
-
+                                    <td>#{{ package.id }}</td>
+                                    <td><strong>{{ package.name }}</strong></td>
+                                    <td>{{ package.router.name if package.router else "Unassigned" }}</td>
+                                    <td>KES {{ "{:,.2f}".format(package.price) }}</td>
+                                    <td>{{ package.duration_value }} {{ package.duration_unit }}</td>
                                     <td>
                                         {% if package.is_active %}
-                                            <span class="status status-active">
-                                                Active
-                                            </span>
+                                            <span class="status status-active">Active</span>
                                         {% else %}
-                                            <span class="status status-inactive">
-                                                Inactive
-                                            </span>
+                                            <span class="status status-inactive">Inactive</span>
                                         {% endif %}
                                     </td>
-
                                     <td>
-                                        <form
-                                            method="POST"
-                                            action="{{ url_for('packages.toggle_package', package_id=package.id) }}"
-                                        >
-                                            <input
-                                                type="hidden"
-                                                name="csrf_token"
-                                                value="{{ csrf_token() }}"
-                                            >
-
+                                        <form method="POST" action="{{ url_for('packages.toggle_package', package_id=package.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             {% if package.is_active %}
-                                                <button
-                                                    type="submit"
-                                                    class="btn btn-danger"
-                                                >
-                                                    Disable
-                                                </button>
+                                                <button type="submit" class="btn btn-danger">Disable</button>
                                             {% else %}
-                                                <button
-                                                    type="submit"
-                                                    class="btn btn-success"
-                                                >
-                                                    Enable
-                                                </button>
+                                                <button type="submit" class="btn btn-success">Enable</button>
                                             {% endif %}
                                         </form>
                                     </td>
                                 </tr>
-
                             {% else %}
-                                <tr>
-                                    <td colspan="7" class="empty-message">
-                                        No WiFi packages created yet.
-                                    </td>
-                                </tr>
+                                <tr><td colspan="7" class="empty-message">No WiFi packages found for this view.</td></tr>
                             {% endfor %}
                         </tbody>
-
                     </table>
                 </div>
-
             </div>
-
         </section>
 
         <!-- PAYMENTS -->
+
         <section id="payments" class="section">
             <div class="panel">
-                <h2>Payments</h2>
-                <p style="margin-top: 15px; color: #64748b;">
-                    Payment processing and payment records will appear here.
-                    Customer payment confirmations can be reviewed under Purchases.
-                </p>
+                <div class="panel-header">
+                    <div>
+                        <h2>Payment Overview</h2>
+                        <p class="panel-subtitle">Payment status for the current dashboard view</p>
+                    </div>
+                    <a class="btn btn-primary"
+                       href="{{ url_for('admin.purchase_management', router_id=selected_router_id) if selected_router_id else url_for('admin.purchase_management') }}">
+                        Manage Purchases →
+                    </a>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-top"><p>Paid Purchases</p><span class="stat-icon icon-green">✓</span></div>
+                        <h2>{{ paid_purchases }}</h2>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-top"><p>Pending Purchases</p><span class="stat-icon icon-amber">◷</span></div>
+                        <h2>{{ pending_purchases }}</h2>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-top"><p>Failed Purchases</p><span class="stat-icon icon-red">!</span></div>
+                        <h2>{{ failed_purchases }}</h2>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-top"><p>Expired Purchases</p><span class="stat-icon icon-purple">◷</span></div>
+                        <h2>{{ expired_purchases }}</h2>
+                    </div>
+                </div>
+
+                <div class="notice">
+                    Payment confirmation is currently handled manually.
+                    Automatic M-Pesa verification has not yet been integrated.
+                </div>
             </div>
         </section>
 
         <!-- VOUCHERS -->
+
         <section id="vouchers" class="section">
             <div class="panel">
-                <h2>Vouchers</h2>
-                <p style="margin-top: 15px; color: #64748b;">
-                    WiFi voucher generation and management will appear here.
-                </p>
+                <h2>Voucher Management</h2>
+                <p class="panel-subtitle">Manage internal WiFi vouchers and their purchase records.</p>
+                <a class="btn btn-primary" href="{{ url_for('vouchers.management') }}" style="margin-top:18px;">
+                    Open Voucher Management →
+                </a>
             </div>
         </section>
 
-        <!-- WIFI SESSIONS -->
+        <!-- SESSIONS -->
+
         <section id="sessions" class="section">
             <div class="panel">
                 <h2>WiFi Sessions</h2>
-                <p style="margin-top: 15px; color: #64748b;">
-                    Connected devices and active WiFi sessions will appear here.
-                </p>
+                <p class="panel-subtitle">Connected devices and session management</p>
+                <div class="notice">
+                    Live connected-device information requires router integration.
+                    Router registration alone does not provide live session information.
+                </div>
             </div>
         </section>
 
         <!-- REPORTS -->
+
         <section id="reports" class="section">
             <div class="panel">
-                <h2>Reports</h2>
-                <p style="margin-top: 15px; color: #64748b;">
-                    Sales and customer reports will appear here.
-                </p>
+                <h2>Business Reports</h2>
+                <p class="panel-subtitle">Review router performance and business analytics.</p>
+                <a class="btn btn-primary" href="{{ url_for('admin.router_analytics') }}" style="margin-top:18px;">
+                    Open Router Analytics →
+                </a>
             </div>
         </section>
 
         <!-- STAFF -->
+
         <section id="staff" class="section">
             <div class="panel">
-                <h2>Staff</h2>
-                <p style="margin-top: 15px; color: #64748b;">
-                    Staff accounts and permissions will appear here.
-                </p>
+                <h2>Staff Management</h2>
+                <p class="panel-subtitle">Staff accounts and permissions will be developed separately.</p>
             </div>
         </section>
 
         <!-- SETTINGS -->
+
         <section id="settings" class="section">
             <div class="panel">
-                <h2>Settings</h2>
-                <p style="margin-top: 15px; color: #64748b;">
-                    System settings will appear here.
-                </p>
+                <div class="panel-header">
+                    <div>
+                        <h2>System Settings</h2>
+                        <p class="panel-subtitle">
+                            Manage your dashboard appearance and preferences.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="appearance-card">
+                    <h2>Appearance</h2>
+                    <p class="panel-subtitle">
+                        Choose the dashboard theme that you prefer. Your choice will be saved
+                        automatically on this browser.
+                    </p>
+
+                    <div class="appearance-options">
+
+                        <button type="button"
+                                class="theme-option"
+                                id="lightThemeButton"
+                                onclick="setTheme('light')"
+                                aria-pressed="false">
+
+                            <div class="theme-preview">
+                                <div class="preview-sidebar"></div>
+                                <div class="preview-light">
+                                    <div class="preview-light-card"></div>
+                                </div>
+                            </div>
+
+                            <strong>Light Mode</strong>
+                            <small>Soft blue-gray background with clean white panels.</small>
+                            <span class="theme-current" id="lightThemeStatus"></span>
+                        </button>
+
+                        <button type="button"
+                                class="theme-option"
+                                id="darkThemeButton"
+                                onclick="setTheme('dark')"
+                                aria-pressed="false">
+
+                            <div class="theme-preview">
+                                <div class="preview-sidebar" style="background:#0B1423;"></div>
+                                <div class="preview-dark">
+                                    <div class="preview-dark-card"></div>
+                                </div>
+                            </div>
+
+                            <strong>Dark Mode</strong>
+                            <small>Dark charcoal background with comfortable dark panels.</small>
+                            <span class="theme-current" id="darkThemeStatus"></span>
+                        </button>
+
+                    </div>
+
+                    <p class="panel-subtitle" id="themeSavedMessage" aria-live="polite" style="margin-top:16px;">
+                        Your appearance preference is saved automatically.
+                    </p>
+                </div>
             </div>
         </section>
 
     </main>
+</div>
 
+<!-- CHART DATA -->
+
+<div
+    id="chartData"
+    hidden
+    data-revenue-labels='{{ charts.revenue_labels|tojson|forceescape }}'
+    data-revenue-values='{{ charts.revenue_values|tojson|forceescape }}'
+    data-status-labels='{{ charts.status_labels|tojson|forceescape }}'
+    data-status-values='{{ charts.status_values|tojson|forceescape }}'
+    data-router-labels='{{ charts.router_labels|tojson|forceescape }}'
+    data-router-revenues='{{ charts.router_revenues|tojson|forceescape }}'>
 </div>
 
 <script>
-    function showSection(sectionId, clickedLink) {
-        const sections = document.querySelectorAll(".section");
-        const links = document.querySelectorAll(".nav-link");
+    /* ROUTER FILTER */
 
-        sections.forEach(function(section) {
+    function filterRouter() {
+        const routerId = document.getElementById("routerFilter").value;
+
+        if (routerId) {
+            window.location.href =
+                "{{ url_for('admin.dashboard') }}" +
+                "?router_id=" + encodeURIComponent(routerId);
+        } else {
+            window.location.href = "{{ url_for('admin.dashboard') }}";
+        }
+    }
+
+    /* SECTION NAVIGATION */
+
+    function showSection(sectionId, clickedLink) {
+        document.querySelectorAll(".section").forEach(function(section) {
             section.classList.remove("active");
         });
 
-        links.forEach(function(link) {
+        document.querySelectorAll(".sidebar .nav-link").forEach(function(link) {
             link.classList.remove("active");
         });
 
@@ -991,33 +1845,381 @@
 
         if (clickedLink) {
             clickedLink.classList.add("active");
-        } else {
-            links.forEach(function(link) {
-                const onclickValue = link.getAttribute("onclick");
-
-                if (onclickValue && onclickValue.includes(sectionId)) {
-                    link.classList.add("active");
-                }
-            });
         }
+
+        const titles = {
+            overview: "Dashboard Overview",
+            customers: "Customer Management",
+            packages: "WiFi Package Management",
+            payments: "Payment Overview",
+            vouchers: "Voucher Management",
+            sessions: "WiFi Sessions",
+            reports: "Business Reports",
+            staff: "Staff Management",
+            settings: "System Settings"
+        };
+
+        const heading = document.querySelector(".topbar h1");
+
+        if (heading && titles[sectionId]) {
+            heading.textContent = titles[sectionId];
+        }
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    /* CUSTOMER SEARCH */
 
     function searchCustomers() {
         const input = document.getElementById("customerSearch");
-        const filter = input.value.toLowerCase();
         const table = document.getElementById("customersTable");
-        const rows = table.getElementsByTagName("tr");
 
-        for (let i = 1; i < rows.length; i++) {
-            const rowText = rows[i].textContent.toLowerCase();
+        if (!input || !table) return;
 
-            if (rowText.includes(filter)) {
-                rows[i].style.display = "";
-            } else {
-                rows[i].style.display = "none";
-            }
+        const filter = input.value.toLowerCase().trim();
+        const rows = table.querySelectorAll("tbody tr");
+
+        rows.forEach(function(row) {
+            row.style.display =
+                row.textContent.toLowerCase().includes(filter) ? "" : "none";
+        });
+    }
+
+    /* THEME MANAGEMENT */
+
+    function setTheme(theme) {
+        const selectedTheme = theme === "dark" ? "dark" : "light";
+
+        document.documentElement.setAttribute("data-theme", selectedTheme);
+
+        try {
+            localStorage.setItem("wifiPosTheme", selectedTheme);
+        } catch (error) {
+            console.warn("Unable to save theme preference.", error);
+        }
+
+        updateThemeControls();
+        updateChartsTheme();
+
+        const message = document.getElementById("themeSavedMessage");
+
+        if (message) {
+            message.textContent =
+                selectedTheme === "dark"
+                    ? "Dark Mode is now active. Your preference has been saved."
+                    : "Light Mode is now active. Your preference has been saved.";
+        }
+
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+        if (metaTheme) {
+            metaTheme.setAttribute(
+                "content",
+                selectedTheme === "dark" ? "#111827" : "#E8EDF5"
+            );
         }
     }
+
+    function updateThemeControls() {
+        const currentTheme =
+            document.documentElement.getAttribute("data-theme") || "light";
+
+        const lightButton = document.getElementById("lightThemeButton");
+        const darkButton = document.getElementById("darkThemeButton");
+        const lightStatus = document.getElementById("lightThemeStatus");
+        const darkStatus = document.getElementById("darkThemeStatus");
+
+        if (!lightButton || !darkButton) return;
+
+        lightButton.classList.toggle("selected", currentTheme === "light");
+        darkButton.classList.toggle("selected", currentTheme === "dark");
+
+        lightButton.setAttribute(
+            "aria-pressed",
+            currentTheme === "light" ? "true" : "false"
+        );
+
+        darkButton.setAttribute(
+            "aria-pressed",
+            currentTheme === "dark" ? "true" : "false"
+        );
+
+        if (lightStatus) {
+            lightStatus.textContent =
+                currentTheme === "light" ? "✓ Currently selected" : "";
+        }
+
+        if (darkStatus) {
+            darkStatus.textContent =
+                currentTheme === "dark" ? "✓ Currently selected" : "";
+        }
+    }
+
+    /* CHART DATA */
+
+    const chartDataElement = document.getElementById("chartData");
+
+    const chartData = {
+        revenueLabels: JSON.parse(chartDataElement?.dataset.revenueLabels || "[]"),
+        revenueValues: JSON.parse(chartDataElement?.dataset.revenueValues || "[]"),
+        statusLabels: JSON.parse(chartDataElement?.dataset.statusLabels || "[]"),
+        statusValues: JSON.parse(chartDataElement?.dataset.statusValues || "[]"),
+        routerLabels: JSON.parse(chartDataElement?.dataset.routerLabels || "[]"),
+        routerRevenues: JSON.parse(chartDataElement?.dataset.routerRevenues || "[]")
+    };
+
+    const dashboardCharts = [];
+
+    function updateChartsTheme() {
+        if (!dashboardCharts.length) return;
+
+        const darkMode =
+            document.documentElement.getAttribute("data-theme") === "dark";
+
+        const textColor = darkMode ? "#CBD5E1" : "#718096";
+        const gridColor = darkMode ? "#37465A" : "#EDF1F6";
+        const tooltipColor = darkMode ? "#0B1423" : "#142B49";
+        const surfaceColor = darkMode ? "#1F2937" : "#FFFFFF";
+
+        Chart.defaults.color = textColor;
+
+        dashboardCharts.forEach(function(chart) {
+            if (chart.options.plugins && chart.options.plugins.tooltip) {
+                chart.options.plugins.tooltip.backgroundColor = tooltipColor;
+            }
+
+            if (chart.options.scales) {
+                Object.values(chart.options.scales).forEach(function(scale) {
+                    if (scale.grid) {
+                        scale.grid.color = gridColor;
+                    }
+
+                    if (scale.ticks) {
+                        scale.ticks.color = textColor;
+                    }
+                });
+            }
+
+            if (chart.config.type === "doughnut") {
+                chart.data.datasets[0].borderColor = surfaceColor;
+
+                if (chart.options.plugins.legend) {
+                    chart.options.plugins.legend.labels.color = textColor;
+                }
+            }
+
+            chart.update("none");
+        });
+    }
+
+    /* INITIALISE CHARTS */
+
+    if (typeof Chart !== "undefined") {
+        Chart.defaults.font.family =
+            'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = "#718096";
+
+        /* REVENUE CHART */
+
+        const revenueCanvas = document.getElementById("revenueChart");
+
+        if (revenueCanvas) {
+            const revenueChart = new Chart(revenueCanvas, {
+                type: "line",
+                data: {
+                    labels: chartData.revenueLabels,
+                    datasets: [{
+                        label: "Revenue (KES)",
+                        data: chartData.revenueValues,
+                        borderColor: "#2563EB",
+                        backgroundColor: "rgba(37, 99, 235, 0.09)",
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: "#FFFFFF",
+                        pointBorderColor: "#2563EB",
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: "index" },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: "#142B49",
+                            titleColor: "#FFFFFF",
+                            bodyColor: "#FFFFFF",
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return "Revenue: KES " +
+                                        Number(context.raw).toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                maxTicksLimit: 6,
+                                callback: function(value) {
+                                    return "KES " + Number(value).toLocaleString();
+                                }
+                            },
+                            grid: { color: "#EDF1F6" },
+                            border: { display: false }
+                        },
+                        x: {
+                            grid: { display: false },
+                            border: { display: false }
+                        }
+                    }
+                }
+            });
+
+            dashboardCharts.push(revenueChart);
+        }
+
+        /* PURCHASE STATUS CHART */
+
+        const statusCanvas = document.getElementById("statusChart");
+
+        if (statusCanvas) {
+            const statusChart = new Chart(statusCanvas, {
+                type: "doughnut",
+                data: {
+                    labels: chartData.statusLabels,
+                    datasets: [{
+                        data: chartData.statusValues,
+                        backgroundColor: [
+                            "#16A34A",
+                            "#F59E0B",
+                            "#DC2626",
+                            "#94A3B8"
+                        ],
+                        borderWidth: 3,
+                        borderColor: "#FFFFFF",
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "70%",
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: "circle",
+                                padding: 16,
+                                boxWidth: 8,
+                                boxHeight: 8
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: "#142B49",
+                            titleColor: "#FFFFFF",
+                            bodyColor: "#FFFFFF",
+                            padding: 12
+                        }
+                    }
+                }
+            });
+
+            dashboardCharts.push(statusChart);
+        }
+
+        /* ROUTER REVENUE CHART */
+
+        const routerCanvas = document.getElementById("routerChart");
+
+        if (routerCanvas) {
+            const routerChart = new Chart(routerCanvas, {
+                type: "bar",
+                data: {
+                    labels: chartData.routerLabels,
+                    datasets: [{
+                        label: "Confirmed Revenue (KES)",
+                        data: chartData.routerRevenues,
+                        backgroundColor: "#60A5FA",
+                        hoverBackgroundColor: "#2563EB",
+                        borderRadius: 6,
+                        maxBarThickness: 55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: "#142B49",
+                            titleColor: "#FFFFFF",
+                            bodyColor: "#FFFFFF",
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return "Revenue: KES " +
+                                        Number(context.raw).toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                maxTicksLimit: 6,
+                                callback: function(value) {
+                                    return "KES " + Number(value).toLocaleString();
+                                }
+                            },
+                            grid: { color: "#EDF1F6" },
+                            border: { display: false }
+                        },
+                        x: {
+                            grid: { display: false },
+                            border: { display: false }
+                        }
+                    }
+                }
+            });
+
+            dashboardCharts.push(routerChart);
+        }
+
+        updateChartsTheme();
+    }
+
+    /* APPLY SAVED THEME */
+
+    document.addEventListener("DOMContentLoaded", function() {
+        updateThemeControls();
+
+        const currentTheme =
+            document.documentElement.getAttribute("data-theme") || "light";
+
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+        if (metaTheme) {
+            metaTheme.setAttribute(
+                "content",
+                currentTheme === "dark" ? "#111827" : "#E8EDF5"
+            );
+        }
+
+        updateChartsTheme();
+    });
 </script>
 
 </body>

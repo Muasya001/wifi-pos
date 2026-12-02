@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your WiFi Voucher</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+            color: #1f2937;
+        }
+
+        .card {
+            background: white;
+            width: 100%;
+            max-width: 440px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.07);
+            text-align: center;
+        }
+
+        h1 { color: #0b1f3a; margin-bottom: 8px; }
+
+        .muted { color: #64748b; font-size: 14px; }
+
+        .voucher {
+            margin: 25px 0;
+            padding: 22px 10px;
+            background: #eff6ff;
+            border: 1px dashed #0b1f3a;
+            border-radius: 10px;
+        }
+
+        .voucher small {
+            display: block;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .voucher strong {
+            display: block;
+            color: #0b1f3a;
+            font-family: monospace;
+            font-size: 23px;
+            letter-spacing: 2px;
+            overflow-wrap: anywhere;
+        }
+
+        .details {
+            text-align: left;
+            margin: 20px 0;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .details p {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 0;
+            font-size: 14px;
+        }
+
+        .details span { color: #64748b; }
+
+        button {
+            width: 100%;
+            border: none;
+            background: #0b1f3a;
+            color: white;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .note {
+            margin-top: 18px;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <h1>WiFi Voucher</h1>
+    <p class="muted">Your purchase has been confirmed.</p>
+
+    <div class="voucher">
+        <small>YOUR VOUCHER CODE</small>
+        <strong id="voucherCode">{{ purchase.voucher_code }}</strong>
+    </div>
+
+    <div class="details">
+        <p>
+            <span>Router</span>
+            <strong>{{ router.name if router else "WiFi Router" }}</strong>
+        </p>
+
+        <p>
+            <span>Package</span>
+            <strong>{{ purchase.package_name }}</strong>
+        </p>
+
+        <p>
+            <span>Amount</span>
+            <strong>KES {{ "%.2f"|format(purchase.amount) }}</strong>
+        </p>
+
+        <p>
+            <span>Duration</span>
+            <strong>
+                {{ purchase.duration_value }} {{ purchase.duration_unit }}
+            </strong>
+        </p>
+
+        <p>
+            <span>Expiry</span>
+            <strong>{{ purchase.expires_at or "Not set" }}</strong>
+        </p>
+    </div>
+
+    <button onclick="copyVoucher()">
+        Copy Voucher Code
+    </button>
+
+    <button onclick="window.print()">
+        Print Voucher
+    </button>
+
+    <p class="note">
+        Keep this voucher code for your records.
+        Automatic router activation is not yet enabled.
+    </p>
+
+</div>
+
+<script>
+    function copyVoucher() {
+        const code = document.getElementById("voucherCode").textContent.trim();
+
+        navigator.clipboard.writeText(code)
+            .then(function() {
+                alert("Voucher copied successfully.");
+            })
+            .catch(function() {
+                alert("Please select and copy the voucher manually.");
+            });
+    }
+</script>
+
+</body>
+</html>

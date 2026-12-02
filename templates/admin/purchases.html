@@ -7,6 +7,13 @@
 
     <title>Purchase Management | WiFi POS</title>
 
+    <!-- Apply saved theme before the page is displayed -->
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+
+    <!-- Shared theme colours -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/theme.css') }}">
+
     <style>
         * {
             box-sizing: border-box;
@@ -15,20 +22,22 @@
         }
 
         body {
+            min-height: 100vh;
             font-family: Arial, sans-serif;
-            background: #f4f6fa;
-            color: #172033;
+            background: var(--background);
+            color: var(--text-primary);
         }
 
         .sidebar {
             width: 240px;
             height: 100vh;
-            background: #101b35;
+            background: var(--sidebar-background);
             color: white;
             position: fixed;
             top: 0;
             left: 0;
             padding: 25px 18px;
+            overflow-y: auto;
         }
 
         .brand {
@@ -41,21 +50,23 @@
             display: block;
             padding: 13px 15px;
             margin-bottom: 8px;
-            color: #cbd5e1;
+            color: var(--sidebar-text);
             text-decoration: none;
             border-radius: 7px;
             font-size: 14px;
+            transition: background 0.2s ease;
         }
 
         .sidebar a:hover,
         .sidebar a.active {
-            background: #263858;
+            background: var(--sidebar-hover);
             color: white;
         }
 
         .main {
             margin-left: 240px;
             padding: 30px;
+            min-width: 0;
         }
 
         .topbar {
@@ -68,11 +79,13 @@
 
         .topbar h1 {
             font-size: 25px;
+            color: var(--text-primary);
         }
 
         .welcome {
-            color: #64748b;
+            color: var(--text-secondary);
             font-size: 14px;
+            margin-top: 6px;
         }
 
         .stats {
@@ -83,27 +96,32 @@
         }
 
         .stat-card {
-            background: white;
+            background: var(--surface);
             padding: 20px;
             border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+            min-width: 0;
         }
 
         .stat-card p {
-            color: #64748b;
+            color: var(--text-secondary);
             font-size: 13px;
             margin-bottom: 12px;
         }
 
         .stat-card h2 {
             font-size: 25px;
+            color: var(--text-primary);
         }
 
         .panel {
-            background: white;
+            background: var(--surface);
             padding: 22px;
             border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+            min-width: 0;
         }
 
         .panel-heading {
@@ -116,6 +134,7 @@
 
         .panel-heading h2 {
             font-size: 19px;
+            color: var(--text-primary);
         }
 
         .filters {
@@ -128,10 +147,22 @@
         input,
         select {
             padding: 11px 13px;
-            border: 1px solid #dce2ea;
+            border: 1px solid var(--border);
             border-radius: 6px;
             font-size: 14px;
-            background: white;
+            background: var(--surface);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
         }
 
         .search-input {
@@ -149,57 +180,78 @@
             text-decoration: none;
             display: inline-block;
             white-space: nowrap;
-        }
-
-        .btn-primary {
-            background: #1d4ed8;
-            color: white;
-        }
-
-        .btn-secondary {
-            background: #e8edf5;
-            color: #263858;
-        }
-
-        .btn-success {
-            background: #15803d;
-            color: white;
-        }
-
-        .btn-receipt {
-            background: #0f766e;
-            color: white;
+            transition: opacity 0.2s ease, transform 0.2s ease;
         }
 
         .btn:hover {
             opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--surface-hover);
+            color: var(--text-primary);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-receipt {
+            background: var(--teal);
+            color: white;
         }
 
         .table-wrap {
             width: 100%;
             overflow-x: auto;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 1050px;
+            min-width: 1250px;
+            background: var(--surface);
         }
 
         th,
         td {
             padding: 14px 12px;
             text-align: left;
-            border-bottom: 1px solid #edf0f4;
+            border-bottom: 1px solid var(--border-light);
             font-size: 13px;
             white-space: nowrap;
+            vertical-align: middle;
+            color: var(--text-primary);
         }
 
         th {
-            background: #f8fafc;
-            color: #64748b;
+            background: var(--surface-secondary);
+            color: var(--text-secondary);
             font-size: 12px;
             text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        tbody tr:hover {
+            background: var(--surface-hover);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
         }
 
         .status {
@@ -212,34 +264,47 @@
         }
 
         .pending {
-            background: #fff4d6;
-            color: #946200;
+            background: var(--status-pending-bg);
+            color: var(--status-pending-text);
         }
 
         .paid {
-            background: #dcfce7;
-            color: #166534;
+            background: var(--status-paid-bg);
+            color: var(--status-paid-text);
         }
 
         .failed {
-            background: #fee2e2;
-            color: #991b1b;
+            background: var(--status-failed-bg);
+            color: var(--status-failed-text);
         }
 
         .expired {
-            background: #e2e8f0;
-            color: #475569;
+            background: var(--status-expired-bg);
+            color: var(--status-expired-text);
         }
 
         .guest {
-            color: #64748b;
+            color: var(--text-secondary);
             font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .payment-code {
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .no-code {
+            color: var(--text-muted);
+            font-style: italic;
         }
 
         .actions {
             display: flex;
             align-items: center;
             gap: 7px;
+            flex-wrap: wrap;
+            max-width: 420px;
         }
 
         .confirm-form {
@@ -253,8 +318,13 @@
             padding: 8px;
         }
 
-        .confirm-form button {
+        .confirm-form button,
+        .reject-form button {
             padding: 9px;
+        }
+
+        .reject-form {
+            display: inline-block;
         }
 
         .messages {
@@ -269,24 +339,31 @@
         }
 
         .message.success {
-            background: #dcfce7;
-            color: #166534;
+            background: var(--message-success-bg);
+            color: var(--message-success-text);
         }
 
         .message.error {
-            background: #fee2e2;
-            color: #991b1b;
+            background: var(--message-error-bg);
+            color: var(--message-error-text);
         }
 
         .message.warning {
-            background: #fff4d6;
-            color: #946200;
+            background: var(--message-warning-bg);
+            color: var(--message-warning-text);
         }
 
         .empty {
             text-align: center;
             padding: 35px;
-            color: #64748b;
+            color: var(--text-secondary);
+        }
+
+        .verification-note {
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-bottom: 15px;
+            line-height: 1.5;
         }
 
         @media (max-width: 1100px) {
@@ -324,6 +401,32 @@
             .topbar {
                 align-items: flex-start;
                 flex-direction: column;
+            }
+
+            .panel {
+                padding: 15px;
+            }
+
+            .panel-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filters input,
+            .filters select,
+            .filters button,
+            .filters a {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .stats {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -388,7 +491,7 @@
         </div>
 
         <div class="stat-card">
-            <p>Pending</p>
+            <p>Pending Verification</p>
             <h2>{{ pending_purchases }}</h2>
         </div>
 
@@ -398,7 +501,7 @@
         </div>
 
         <div class="stat-card">
-            <p>Failed</p>
+            <p>Failed / Rejected</p>
             <h2>{{ failed_purchases }}</h2>
         </div>
 
@@ -418,12 +521,19 @@
                 href="{{ url_for(
                     'admin.export_purchases',
                     q=search,
-                    status=selected_status
+                    status=selected_status,
+                    router_id=selected_router_id
                 ) }}"
                 class="btn btn-success">
                 Export CSV
             </a>
         </div>
+
+        <p class="verification-note">
+            Check each submitted M-Pesa transaction code against your
+            payment records before confirming a purchase. A submitted
+            code alone does not activate WiFi.
+        </p>
 
         <form
             method="GET"
@@ -456,13 +566,29 @@
 
                 <option value="failed"
                     {% if selected_status == 'failed' %}selected{% endif %}>
-                    Failed
+                    Failed / Rejected
                 </option>
 
                 <option value="expired"
                     {% if selected_status == 'expired' %}selected{% endif %}>
                     Expired
                 </option>
+
+            </select>
+
+            <select name="router_id">
+
+                <option value="">
+                    All Routers
+                </option>
+
+                {% for router in routers %}
+                    <option
+                        value="{{ router.id }}"
+                        {% if selected_router_id == router.id %}selected{% endif %}>
+                        {{ router.name }}
+                    </option>
+                {% endfor %}
 
             </select>
 
@@ -490,7 +616,7 @@
                         <th>Amount</th>
                         <th>Duration</th>
                         <th>Status</th>
-                        <th>Payment Reference</th>
+                        <th>M-Pesa Transaction Code</th>
                         <th>Purchase Date</th>
                         <th>Expiry Date</th>
                         <th>Actions</th>
@@ -549,7 +675,15 @@
                         </td>
 
                         <td>
-                            {{ purchase.payment_reference or "Not received" }}
+                            {% if purchase.payment_reference %}
+                                <span class="payment-code">
+                                    {{ purchase.payment_reference }}
+                                </span>
+                            {% else %}
+                                <span class="no-code">
+                                    Not submitted
+                                </span>
+                            {% endif %}
                         </td>
 
                         <td>
@@ -592,23 +726,53 @@
                                             'admin.confirm_payment',
                                             purchase_id=purchase.id
                                         ) }}"
-                                        class="confirm-form">
+                                        class="confirm-form"
+                                        onsubmit="return confirm('Confirm that you have independently verified this M-Pesa payment?');">
 
                                         <input
                                             type="hidden"
                                             name="csrf_token"
                                             value="{{ csrf_token() }}">
 
-                                        <input
-                                            type="text"
-                                            name="payment_reference"
-                                            placeholder="Reference"
-                                            required>
+                                        {% if not purchase.payment_reference %}
+                                            <input
+                                                type="text"
+                                                name="payment_reference"
+                                                placeholder="Enter code"
+                                                required>
+                                        {% else %}
+                                            <input
+                                                type="hidden"
+                                                name="payment_reference"
+                                                value="{{ purchase.payment_reference }}">
+                                        {% endif %}
 
                                         <button
                                             type="submit"
                                             class="btn btn-success">
                                             Confirm
+                                        </button>
+
+                                    </form>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for(
+                                            'admin.reject_payment',
+                                            purchase_id=purchase.id
+                                        ) }}"
+                                        class="reject-form"
+                                        onsubmit="return confirm('Reject this payment? The customer package will not be activated.');">
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}">
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-danger">
+                                            Reject
                                         </button>
 
                                     </form>
