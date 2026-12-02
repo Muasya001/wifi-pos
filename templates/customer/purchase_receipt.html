@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customer Receipt | WiFi Hotspot</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #172033;
+            padding: 30px 15px;
+        }
+
+        .receipt {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px dashed #dce2ea;
+            padding-bottom: 25px;
+            margin-bottom: 25px;
+        }
+
+        .logo {
+            font-size: 30px;
+            font-weight: bold;
+            color: #1d4ed8;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .receipt-title {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .receipt-title h2 {
+            font-size: 21px;
+            margin-bottom: 8px;
+        }
+
+        .receipt-number {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-top: 12px;
+        }
+
+        .paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .pending {
+            background: #fff4d6;
+            color: #946200;
+        }
+
+        .failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .expired {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section h3 {
+            font-size: 15px;
+            color: #1d4ed8;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #edf0f4;
+            padding-bottom: 8px;
+        }
+
+        .detail {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+        }
+
+        .detail span:first-child {
+            color: #64748b;
+        }
+
+        .detail strong {
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .total {
+            background: #f8fafc;
+            padding: 18px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .total span {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .total strong {
+            font-size: 23px;
+            color: #15803d;
+        }
+
+        .footer {
+            text-align: center;
+            border-top: 2px dashed #dce2ea;
+            padding-top: 22px;
+            margin-top: 30px;
+        }
+
+        .footer p {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .footer strong {
+            color: #172033;
+        }
+
+        .buttons {
+            max-width: 650px;
+            margin: 20px auto;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-print {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .btn-back {
+            background: #e8edf5;
+            color: #263858;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .receipt {
+                box-shadow: none;
+                border-radius: 0;
+                max-width: 100%;
+                padding: 20px;
+            }
+
+            .buttons {
+                display: none;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .receipt {
+                padding: 20px;
+            }
+
+            .detail {
+                font-size: 12px;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="receipt">
+
+    <div class="header">
+        <div class="logo">WiFi Hotspot</div>
+        <p>WiFi Hotspot Services</p>
+        <p>Customer Purchase Receipt</p>
+    </div>
+
+    <div class="receipt-title">
+
+        <h2>PURCHASE RECEIPT</h2>
+
+        <p class="receipt-number">
+            Receipt No:
+            WIFI-{{ "%06d"|format(purchase.id) }}
+        </p>
+
+        <p class="receipt-number">
+            Purchase ID: #{{ purchase.id }}
+        </p>
+
+        <span class="status {{ purchase.status }}">
+            {{ purchase.status }}
+        </span>
+
+    </div>
+
+    <div class="section">
+
+        <h3>Customer Information</h3>
+
+        <div class="detail">
+            <span>Customer</span>
+            <strong>{{ customer_name }}</strong>
+        </div>
+
+        <div class="detail">
+            <span>Customer Type</span>
+            <strong>Guest Customer</strong>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h3>Purchase Information</h3>
+
+        <div class="detail">
+            <span>Package</span>
+            <strong>{{ purchase.package_name }}</strong>
+        </div>
+
+        <div class="detail">
+            <span>Package Duration</span>
+            <strong>
+                {{ purchase.duration_value }}
+                {{ purchase.duration_unit }}
+            </strong>
+        </div>
+
+        <div class="detail">
+            <span>Purchase Date</span>
+            <strong>
+                {{ purchase.created_at or "Not available" }}
+            </strong>
+        </div>
+
+        <div class="detail">
+            <span>Activation Date</span>
+            <strong>
+                {{ purchase.activated_at or "Not activated" }}
+            </strong>
+        </div>
+
+        <div class="detail">
+            <span>Expiry Date</span>
+            <strong>
+                {{ purchase.expires_at or "Not activated" }}
+            </strong>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h3>Payment Information</h3>
+
+        <div class="detail">
+            <span>Payment Reference</span>
+            <strong>
+                {{ purchase.payment_reference or "Not received" }}
+            </strong>
+        </div>
+
+        <div class="detail">
+            <span>Payment Status</span>
+            <strong>
+                {{ purchase.status|upper }}
+            </strong>
+        </div>
+
+        <div class="total">
+            <span>
+                {% if purchase.status == "paid" %}
+                    Amount Paid
+                {% else %}
+                    Purchase Amount
+                {% endif %}
+            </span>
+
+            <strong>
+                KES {{ "%.2f"|format(purchase.amount) }}
+            </strong>
+        </div>
+
+    </div>
+
+    <div class="footer">
+
+        <p>Thank you for choosing WiFi Hotspot.</p>
+
+        <p>Customer Care:</p>
+
+        <p>
+            <strong>{{ customer_care }}</strong>
+        </p>
+
+        <p>Keep this receipt for your records.</p>
+
+    </div>
+
+</div>
+
+<div class="buttons">
+
+    <button
+        onclick="window.print()"
+        class="btn btn-print">
+        Print Receipt
+    </button>
+
+    <a
+        href="{{ url_for('customers.dashboard') }}"
+        class="btn btn-back">
+        Back to Portal
+    </a>
+
+</div>
+
+</body>
+</html>

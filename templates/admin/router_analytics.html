@@ -1,0 +1,627 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>WiFi POS | Router Analytics</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+        }
+
+        .container {
+            max-width: 1350px;
+            margin: auto;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1, h2, h3 {
+            color: #0b1f3a;
+        }
+
+        .topbar p {
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .back-link {
+            background: #0b1f3a;
+            color: white;
+            padding: 11px 16px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .panel {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            font-size: 20px;
+            margin-bottom: 18px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+        }
+
+        .filter-form {
+            display: flex;
+            align-items: end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-form div {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        label {
+            display: block;
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 7px;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dbe2ea;
+            border-radius: 7px;
+            background: white;
+            font-size: 14px;
+        }
+
+        button, .btn {
+            border: none;
+            border-radius: 7px;
+            padding: 11px 16px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .primary {
+            background: #0b1f3a;
+            color: white;
+        }
+
+        .secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #e8edf3;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #64748b;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: capitalize;
+        }
+
+        .paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .failed, .expired {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        .router-name {
+            font-weight: bold;
+            color: #0b1f3a;
+        }
+
+        .muted {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .revenue {
+            color: #166534;
+            font-weight: bold;
+        }
+
+        .notice {
+            background: #eff6ff;
+            color: #1e40af;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="topbar">
+        <div>
+            <h1>Router Analytics</h1>
+            <p>Monitor customers, purchases and revenue across your WiFi routers.</p>
+        </div>
+
+        <a href="{{ url_for('admin.dashboard') }}" class="back-link">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="panel">
+
+        <h2>Select Router</h2>
+
+        <form method="GET"
+              action="{{ url_for('admin.router_analytics') }}"
+              class="filter-form">
+
+            <div>
+                <label for="router_id">Choose a router</label>
+
+                <select name="router_id" id="router_id">
+                    <option value="">All Routers</option>
+
+                    {% for router in routers %}
+                        <option
+                            value="{{ router.id }}"
+                            {% if selected_router_id == router.id %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ router.name }}
+                            {% if not router.is_active %}
+                                (Inactive)
+                            {% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="primary">
+                View Analytics
+            </button>
+
+            <a href="{{ url_for('admin.router_analytics') }}"
+               class="btn secondary">
+                Reset
+            </a>
+
+        </form>
+
+    </div>
+
+    {% if selected_router %}
+
+        <div class="notice">
+            Showing information for
+            <strong>{{ selected_router.name }}</strong>.
+            Only purchases and packages assigned to this router are included.
+        </div>
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <p>Unique Customers</p>
+                <h2>{{ statistics.total_customers }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Purchases</p>
+                <h2>{{ statistics.total_purchases }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Paid Purchases</p>
+                <h2>{{ statistics.paid_purchases }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Pending Purchases</p>
+                <h2>{{ statistics.pending_purchases }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Confirmed Revenue</p>
+                <h2 class="revenue">
+                    KES {{ "%.2f"|format(statistics.revenue) }}
+                </h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Active Packages</p>
+                <h2>
+                    {{ statistics.active_packages }}
+                    / {{ statistics.total_packages }}
+                </h2>
+            </div>
+
+        </div>
+
+        <div class="panel">
+
+            <h2>Router Packages</h2>
+
+            <div class="table-wrapper">
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Package</th>
+                            <th>Price</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for package in packages %}
+                            <tr>
+                                <td>{{ package.name }}</td>
+
+                                <td>
+                                    KES {{ "%.2f"|format(package.price) }}
+                                </td>
+
+                                <td>
+                                    {{ package.duration_value }}
+                                    {{ package.duration_unit }}
+                                </td>
+
+                                <td>
+                                    {% if package.is_active %}
+                                        <span class="status active">Active</span>
+                                    {% else %}
+                                        <span class="status inactive">Inactive</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="empty">
+                                    No packages assigned to this router.
+                                </td>
+                            </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <p>Unique Customers</p>
+                <h2>{{ overall_customers }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Purchases</p>
+                <h2>{{ overall_purchases }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Paid Purchases</p>
+                <h2>{{ overall_paid }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Pending Purchases</p>
+                <h2>{{ overall_pending }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Confirmed Revenue</p>
+                <h2 class="revenue">
+                    KES {{ "%.2f"|format(overall_revenue) }}
+                </h2>
+            </div>
+
+        </div>
+
+        <div class="panel">
+
+            <div class="section-heading">
+                <h2>Performance by Router</h2>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Router</th>
+                            <th>Customers</th>
+                            <th>Purchases</th>
+                            <th>Paid</th>
+                            <th>Pending</th>
+                            <th>Revenue</th>
+                            <th>Packages</th>
+                            <th>Status</th>
+                            <th>View</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in router_statistics %}
+
+                            <tr>
+
+                                <td>
+                                    <span class="router-name">
+                                        {{ item.router.name }}
+                                    </span>
+
+                                    <div class="muted">
+                                        {{ item.router.location or 'No location' }}
+                                    </div>
+                                </td>
+
+                                <td>{{ item.total_customers }}</td>
+
+                                <td>{{ item.total_purchases }}</td>
+
+                                <td>{{ item.paid_purchases }}</td>
+
+                                <td>{{ item.pending_purchases }}</td>
+
+                                <td class="revenue">
+                                    KES {{ "%.2f"|format(item.revenue) }}
+                                </td>
+
+                                <td>
+                                    {{ item.active_packages }}
+                                    / {{ item.total_packages }}
+                                </td>
+
+                                <td>
+                                    {% if item.router.is_active %}
+                                        <span class="status active">Active</span>
+                                    {% else %}
+                                        <span class="status inactive">Inactive</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <a
+                                        class="btn secondary"
+                                        href="{{ url_for('admin.router_analytics', router_id=item.router.id) }}"
+                                    >
+                                        View
+                                    </a>
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="9" class="empty">
+                                    No routers have been registered yet.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <div class="panel">
+
+        <div class="section-heading">
+            <h2>
+                {% if selected_router %}
+                    Purchases for {{ selected_router.name }}
+                {% else %}
+                    Recent Purchases Across All Routers
+                {% endif %}
+            </h2>
+
+            <a href="{{ url_for('admin.purchase_management') }}"
+               class="btn secondary">
+                Manage All Purchases
+            </a>
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Purchase ID</th>
+                        <th>Customer</th>
+                        <th>Package</th>
+                        <th>Router</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for purchase, username in purchase_rows %}
+
+                        <tr>
+
+                            <td>#{{ purchase.id }}</td>
+
+                            <td>
+                                {% if username %}
+                                    {{ username }}
+                                {% else %}
+                                    Guest
+                                    <div class="muted">
+                                        {{ purchase.guest_id or 'No guest ID' }}
+                                    </div>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ purchase.package_name }}</td>
+
+                            <td>
+                                {{ purchase.router.name if purchase.router else 'Not assigned' }}
+                            </td>
+
+                            <td>
+                                KES {{ "%.2f"|format(purchase.amount) }}
+                            </td>
+
+                            <td>
+                                <span class="status {{ purchase.status }}">
+                                    {{ purchase.status }}
+                                </span>
+                            </td>
+
+                            <td>{{ purchase.created_at }}</td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No purchases found.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

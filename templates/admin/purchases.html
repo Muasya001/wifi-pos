@@ -1,0 +1,645 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Purchase Management | WiFi POS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #172033;
+        }
+
+        .sidebar {
+            width: 240px;
+            height: 100vh;
+            background: #101b35;
+            color: white;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 25px 18px;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 13px 15px;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #263858;
+            color: white;
+        }
+
+        .main {
+            margin-left: 240px;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 15px;
+        }
+
+        .topbar h1 {
+            font-size: 25px;
+        }
+
+        .welcome {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(130px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 25px;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .panel-heading h2 {
+            font-size: 19px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input,
+        select {
+            padding: 11px 13px;
+            border: 1px solid #dce2ea;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        button,
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 11px 15px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #e8edf5;
+            color: #263858;
+        }
+
+        .btn-success {
+            background: #15803d;
+            color: white;
+        }
+
+        .btn-receipt {
+            background: #0f766e;
+            color: white;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        th,
+        td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f4;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .pending {
+            background: #fff4d6;
+            color: #946200;
+        }
+
+        .paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .expired {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .guest {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .confirm-form {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .confirm-form input {
+            width: 125px;
+            padding: 8px;
+        }
+
+        .confirm-form button {
+            padding: 9px;
+        }
+
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .message.warning {
+            background: #fff4d6;
+            color: #946200;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+        }
+
+        @media (max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 750px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                padding: 15px;
+            }
+
+            .brand {
+                margin-bottom: 15px;
+            }
+
+            .sidebar a {
+                display: inline-block;
+                margin: 3px;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+    <div class="brand">WiFi POS</div>
+
+    <a href="{{ url_for('admin.dashboard') }}">
+        Dashboard
+    </a>
+
+    <a href="{{ url_for('admin.purchase_management') }}"
+       class="active">
+        Purchase Management
+    </a>
+
+    <a href="{{ url_for('auth.logout') }}">
+        Logout
+    </a>
+
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+
+        <div>
+            <h1>Purchase Management</h1>
+            <p class="welcome">
+                Welcome, {{ username }}
+            </p>
+        </div>
+
+        <a href="{{ url_for('admin.dashboard') }}"
+           class="btn btn-secondary">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <p>Total Purchases</p>
+            <h2>{{ total_purchases }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Pending</p>
+            <h2>{{ pending_purchases }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Paid</p>
+            <h2>{{ paid_purchases }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Failed</p>
+            <h2>{{ failed_purchases }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Expired</p>
+            <h2>{{ expired_purchases }}</h2>
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-heading">
+            <h2>All Purchases</h2>
+
+            <a
+                href="{{ url_for(
+                    'admin.export_purchases',
+                    q=search,
+                    status=selected_status
+                ) }}"
+                class="btn btn-success">
+                Export CSV
+            </a>
+        </div>
+
+        <form
+            method="GET"
+            action="{{ url_for('admin.purchase_management') }}"
+            class="filters">
+
+            <input
+                type="text"
+                name="q"
+                class="search-input"
+                placeholder="Search ID, customer, guest ID, package or reference..."
+                value="{{ search }}">
+
+            <select name="status">
+
+                <option value=""
+                    {% if not selected_status %}selected{% endif %}>
+                    All Statuses
+                </option>
+
+                <option value="pending"
+                    {% if selected_status == 'pending' %}selected{% endif %}>
+                    Pending
+                </option>
+
+                <option value="paid"
+                    {% if selected_status == 'paid' %}selected{% endif %}>
+                    Paid
+                </option>
+
+                <option value="failed"
+                    {% if selected_status == 'failed' %}selected{% endif %}>
+                    Failed
+                </option>
+
+                <option value="expired"
+                    {% if selected_status == 'expired' %}selected{% endif %}>
+                    Expired
+                </option>
+
+            </select>
+
+            <button type="submit" class="btn btn-primary">
+                Search
+            </button>
+
+            <a
+                href="{{ url_for('admin.purchase_management') }}"
+                class="btn btn-secondary">
+                Reset
+            </a>
+
+        </form>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Purchase ID</th>
+                        <th>Customer / Guest</th>
+                        <th>Package</th>
+                        <th>Amount</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Payment Reference</th>
+                        <th>Purchase Date</th>
+                        <th>Expiry Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for purchase, customer_username in purchase_rows %}
+
+                    <tr>
+
+                        <td>
+                            <strong>#{{ purchase.id }}</strong>
+                        </td>
+
+                        <td>
+
+                            {% if purchase.user_id %}
+                                <strong>
+                                    {{ customer_username or 'Customer' }}
+                                </strong>
+                                <div class="guest">
+                                    Customer #{{ purchase.user_id }}
+                                </div>
+
+                            {% elif purchase.guest_id %}
+                                <strong>Guest Customer</strong>
+                                <div class="guest">
+                                    {{ purchase.guest_id[:12] }}...
+                                </div>
+
+                            {% else %}
+                                Guest purchase
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            {{ purchase.package_name }}
+                        </td>
+
+                        <td>
+                            KES {{ "%.2f"|format(purchase.amount) }}
+                        </td>
+
+                        <td>
+                            {{ purchase.duration_value }}
+                            {{ purchase.duration_unit }}
+                        </td>
+
+                        <td>
+                            <span class="status {{ purchase.status }}">
+                                {{ purchase.status }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ purchase.payment_reference or "Not received" }}
+                        </td>
+
+                        <td>
+                            {{ purchase.created_at or "Not available" }}
+                        </td>
+
+                        <td>
+                            {{ purchase.expires_at or "Not activated" }}
+                        </td>
+
+                        <td>
+
+                            <div class="actions">
+
+                                <a
+                                    href="{{ url_for(
+                                        'admin.purchase_detail',
+                                        purchase_id=purchase.id
+                                    ) }}"
+                                    class="btn btn-secondary">
+                                    View
+                                </a>
+
+                                <a
+                                    href="{{ url_for(
+                                        'admin.purchase_receipt',
+                                        purchase_id=purchase.id
+                                    ) }}"
+                                    class="btn btn-receipt"
+                                    target="_blank"
+                                    rel="noopener">
+                                    Receipt
+                                </a>
+
+                                {% if purchase.status == "pending" %}
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for(
+                                            'admin.confirm_payment',
+                                            purchase_id=purchase.id
+                                        ) }}"
+                                        class="confirm-form">
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}">
+
+                                        <input
+                                            type="text"
+                                            name="payment_reference"
+                                            placeholder="Reference"
+                                            required>
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-success">
+                                            Confirm
+                                        </button>
+
+                                    </form>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="10" class="empty">
+                            No purchases found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>

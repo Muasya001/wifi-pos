@@ -162,8 +162,7 @@
             min-width: 650px;
         }
 
-        th,
-        td {
+        th, td {
             padding: 14px 12px;
             text-align: left;
             border-bottom: 1px solid #e8edf3;
@@ -187,6 +186,8 @@
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
         }
 
         .btn-primary {
@@ -196,6 +197,11 @@
 
         .btn-primary:hover {
             background: #183657;
+        }
+
+        .btn-primary:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
         }
 
         .btn-success {
@@ -311,6 +317,15 @@
             color: #64748b;
         }
 
+        .notice {
+            padding: 13px 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 14px;
+        }
+
         .logout-link {
             margin-top: 25px;
             border-top: 1px solid #233b59;
@@ -397,7 +412,7 @@
         </a>
 
         <a class="nav-link"
-           onclick="showSection('purchases', this)">
+           href="{{ url_for('admin.purchase_management') }}">
             Purchases
         </a>
 
@@ -412,8 +427,8 @@
         </a>
 
         <a class="nav-link"
-           onclick="showSection('network', this)">
-            Network Management
+           href="{{ url_for('routers.management') }}">
+            Router Management
         </a>
 
         <a class="nav-link"
@@ -511,10 +526,10 @@
                 <div class="panel-header">
                     <h2>Recent Purchases</h2>
 
-                    <button class="btn btn-primary"
-                            onclick="showSection('purchases')">
+                    <a class="btn btn-primary"
+                       href="{{ url_for('admin.purchase_management') }}">
                         View Purchases
-                    </button>
+                    </a>
                 </div>
 
                 <div class="table-wrapper">
@@ -522,7 +537,7 @@
                         <thead>
                             <tr>
                                 <th>Purchase ID</th>
-                                <th>Customer ID</th>
+                                <th>Customer / Guest ID</th>
                                 <th>Package</th>
                                 <th>Amount</th>
                                 <th>Status</th>
@@ -533,7 +548,17 @@
                             {% for purchase in purchases[:5] %}
                                 <tr>
                                     <td>#{{ purchase.id }}</td>
-                                    <td>{{ purchase.user_id }}</td>
+
+                                    <td>
+                                        {% if purchase.user_id %}
+                                            Customer #{{ purchase.user_id }}
+                                        {% elif purchase.guest_id %}
+                                            Guest: {{ purchase.guest_id[:12] }}...
+                                        {% else %}
+                                            Guest purchase
+                                        {% endif %}
+                                    </td>
+
                                     <td>{{ purchase.package_name }}</td>
 
                                     <td>
@@ -664,81 +689,114 @@
 
                 <h2>Create WiFi Package</h2>
 
-                <form method="POST"
-                      action="{{ url_for('packages.create_package') }}">
+                {% if routers %}
 
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="{{ csrf_token() }}"
-                    >
+                    <form method="POST"
+                          action="{{ url_for('packages.create_package') }}">
 
-                    <div class="form-grid">
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
 
-                        <div class="form-group">
-                            <label>Package Name</label>
+                        <div class="form-grid">
 
-                            <input
-                                type="text"
-                                name="name"
-                                required
-                                placeholder="Example: 1 Hour WiFi"
-                            >
+                            <div class="form-group">
+                                <label>Package Name</label>
+                                <input
+                                    type="text"
+                                    name="name"
+                                    required
+                                    placeholder="Example: 1 Hour WiFi"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label>Price (KES)</label>
+                                <input
+                                    type="number"
+                                    name="price"
+                                    min="0.01"
+                                    step="0.01"
+                                    required
+                                    placeholder="Example: 35"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label>Duration</label>
+                                <input
+                                    type="number"
+                                    name="duration_value"
+                                    min="1"
+                                    required
+                                    placeholder="Example: 12"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label>Duration Unit</label>
+                                <select name="duration_unit" required>
+                                    <option value="minutes">Minutes</option>
+                                    <option value="hours">Hours</option>
+                                    <option value="days">Days</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Select Router</label>
+
+                                <select name="router_id" required>
+                                    <option value="">
+                                        Choose a router
+                                    </option>
+
+                                    {% for router in routers %}
+                                        <option value="{{ router.id }}">
+                                            {{ router.name }}
+                                            {% if router.location %}
+                                                - {{ router.location }}
+                                            {% endif %}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
                         </div>
 
-                        <div class="form-group">
-                            <label>Price (KES)</label>
-
-                            <input
-                                type="number"
-                                name="price"
-                                min="0"
-                                step="0.01"
-                                required
-                                placeholder="Example: 35"
-                            >
+                        <div class="form-group" style="margin-top: 15px;">
+                            <label>Description</label>
+                            <textarea
+                                name="description"
+                                placeholder="Describe this WiFi package"
+                            ></textarea>
                         </div>
 
-                        <div class="form-group">
-                            <label>Duration</label>
-
-                            <input
-                                type="number"
-                                name="duration_value"
-                                min="1"
-                                required
-                                placeholder="Example: 12"
-                            >
+                        <div class="form-submit">
+                            <button type="submit" class="btn btn-primary">
+                                Create Package
+                            </button>
                         </div>
 
-                        <div class="form-group">
-                            <label>Duration Unit</label>
+                    </form>
 
-                            <select name="duration_unit" required>
-                                <option value="minutes">Minutes</option>
-                                <option value="hours">Hours</option>
-                                <option value="days">Days</option>
-                            </select>
-                        </div>
+                {% else %}
 
+                    <div class="notice">
+                        You haven't added any routers yet.
+                        Add your first router in Router Management before
+                        creating WiFi packages.
                     </div>
 
-                    <div class="form-group" style="margin-top: 15px;">
-                        <label>Description</label>
-
-                        <textarea
-                            name="description"
-                            placeholder="Describe this WiFi package"
-                        ></textarea>
+                    <div style="margin-top: 18px;">
+                        <a class="btn btn-primary"
+                           href="{{ url_for('routers.management') }}">
+                            Add Your First Router
+                        </a>
                     </div>
 
-                    <div class="form-submit">
-                        <button type="submit" class="btn btn-primary">
-                            Create Package
-                        </button>
-                    </div>
-
-                </form>
+                {% endif %}
 
             </div>
 
@@ -755,6 +813,7 @@
                             <tr>
                                 <th>ID</th>
                                 <th>Package</th>
+                                <th>Router</th>
                                 <th>Price</th>
                                 <th>Duration</th>
                                 <th>Status</th>
@@ -766,7 +825,18 @@
                             {% for package in packages %}
                                 <tr>
                                     <td>{{ package.id }}</td>
+
                                     <td>{{ package.name }}</td>
+
+                                    <td>
+                                        {% if package.router %}
+                                            {{ package.router.name }}
+                                        {% else %}
+                                            <span class="status status-pending">
+                                                Not assigned
+                                            </span>
+                                        {% endif %}
+                                    </td>
 
                                     <td>
                                         KES {{ "%.2f"|format(package.price) }}
@@ -821,7 +891,7 @@
 
                             {% else %}
                                 <tr>
-                                    <td colspan="6" class="empty-message">
+                                    <td colspan="7" class="empty-message">
                                         No WiFi packages created yet.
                                     </td>
                                 </tr>
@@ -837,215 +907,63 @@
 
         <!-- PAYMENTS -->
         <section id="payments" class="section">
-
             <div class="panel">
                 <h2>Payments</h2>
-
                 <p style="margin-top: 15px; color: #64748b;">
                     Payment processing and payment records will appear here.
                     Customer payment confirmations can be reviewed under Purchases.
                 </p>
             </div>
-
-        </section>
-
-        <!-- PURCHASES AND PAYMENT CONFIRMATION -->
-        <section id="purchases" class="section">
-
-            <div class="panel">
-
-                <div class="panel-header">
-                    <h2>Customer Purchases</h2>
-                </div>
-
-                <div class="table-wrapper">
-                    <table>
-
-                        <thead>
-                            <tr>
-                                <th>Purchase ID</th>
-                                <th>Customer ID</th>
-                                <th>Package</th>
-                                <th>Amount</th>
-                                <th>Duration</th>
-                                <th>Status</th>
-                                <th>Payment Reference</th>
-                                <th>Date</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {% for purchase in purchases %}
-                                <tr>
-
-                                    <td>#{{ purchase.id }}</td>
-
-                                    <td>{{ purchase.user_id }}</td>
-
-                                    <td>{{ purchase.package_name }}</td>
-
-                                    <td>
-                                        KES {{ "%.2f"|format(purchase.amount) }}
-                                    </td>
-
-                                    <td>
-                                        {{ purchase.duration_value }}
-                                        {{ purchase.duration_unit }}
-                                    </td>
-
-                                    <td>
-                                        <span class="status status-{{ purchase.status }}">
-                                            {{ purchase.status }}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        {{ purchase.payment_reference or "Not received" }}
-                                    </td>
-
-                                    <td>{{ purchase.created_at }}</td>
-
-                                    <td>
-                                        {% if purchase.status == "pending" %}
-
-                                            <form
-                                                method="POST"
-                                                action="{{ url_for('admin.confirm_payment', purchase_id=purchase.id) }}"
-                                            >
-
-                                                <input
-                                                    type="hidden"
-                                                    name="csrf_token"
-                                                    value="{{ csrf_token() }}"
-                                                >
-
-                                                <input
-                                                    type="text"
-                                                    name="payment_reference"
-                                                    class="payment-reference-input"
-                                                    placeholder="M-Pesa reference"
-                                                    required
-                                                >
-
-                                                <button
-                                                    type="submit"
-                                                    class="btn btn-success"
-                                                >
-                                                    Confirm Payment
-                                                </button>
-
-                                            </form>
-
-                                        {% elif purchase.status == "paid" %}
-
-                                            <span class="status status-paid">
-                                                Confirmed
-                                            </span>
-
-                                        {% else %}
-
-                                            <span class="status status-expired">
-                                                No action
-                                            </span>
-
-                                        {% endif %}
-                                    </td>
-
-                                </tr>
-
-                            {% else %}
-                                <tr>
-                                    <td colspan="9" class="empty-message">
-                                        No purchases have been recorded yet.
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-
-                    </table>
-                </div>
-
-            </div>
-
         </section>
 
         <!-- VOUCHERS -->
         <section id="vouchers" class="section">
-
             <div class="panel">
                 <h2>Vouchers</h2>
-
                 <p style="margin-top: 15px; color: #64748b;">
                     WiFi voucher generation and management will appear here.
                 </p>
             </div>
-
         </section>
 
         <!-- WIFI SESSIONS -->
         <section id="sessions" class="section">
-
             <div class="panel">
                 <h2>WiFi Sessions</h2>
-
                 <p style="margin-top: 15px; color: #64748b;">
                     Connected devices and active WiFi sessions will appear here.
                 </p>
             </div>
-
-        </section>
-
-        <!-- NETWORK MANAGEMENT -->
-        <section id="network" class="section">
-
-            <div class="panel">
-                <h2>Network Management</h2>
-
-                <p style="margin-top: 15px; color: #64748b;">
-                    Router configuration and network status will appear here.
-                </p>
-            </div>
-
         </section>
 
         <!-- REPORTS -->
         <section id="reports" class="section">
-
             <div class="panel">
                 <h2>Reports</h2>
-
                 <p style="margin-top: 15px; color: #64748b;">
                     Sales and customer reports will appear here.
                 </p>
             </div>
-
         </section>
 
         <!-- STAFF -->
         <section id="staff" class="section">
-
             <div class="panel">
                 <h2>Staff</h2>
-
                 <p style="margin-top: 15px; color: #64748b;">
                     Staff accounts and permissions will appear here.
                 </p>
             </div>
-
         </section>
 
         <!-- SETTINGS -->
         <section id="settings" class="section">
-
             <div class="panel">
                 <h2>Settings</h2>
-
                 <p style="margin-top: 15px; color: #64748b;">
                     System settings will appear here.
                 </p>
             </div>
-
         </section>
 
     </main>

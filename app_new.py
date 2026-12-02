@@ -4,13 +4,14 @@ from flask import Flask, redirect, url_for
 from config import Config
 from extensions import db, csrf, login_manager, limiter
 
-from models.user import User
+from models import User, Package, Purchase, Router
 
 from routes.auth import auth_bp
 from routes.admin import admin_bp
 from routes.customers import customers_bp
 from routes.packages import packages_bp
 from routes.purchases import purchases_bp
+from routes.routers import routers_bp
 
 
 @login_manager.user_loader
@@ -20,6 +21,7 @@ def load_user(user_id):
 
 def create_app():
     app = Flask(__name__)
+
     app.config.from_object(Config)
 
     # Initialize extensions
@@ -38,6 +40,12 @@ def create_app():
     app.register_blueprint(customers_bp)
     app.register_blueprint(packages_bp)
     app.register_blueprint(purchases_bp)
+    app.register_blueprint(routers_bp)
+
+    # Create missing database tables.
+    # Existing tables and records are not deleted.
+    with app.app_context():
+        db.create_all()
 
     @app.route("/")
     def home():
@@ -58,4 +66,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=5001)

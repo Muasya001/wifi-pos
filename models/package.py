@@ -37,6 +37,18 @@ class Package(db.Model):
         nullable=False
     )
 
+    router_id = db.Column(
+        db.Integer,
+        db.ForeignKey("routers.id"),
+        nullable=True,
+        index=True
+    )
+
+    router = db.relationship(
+        "Router",
+        backref=db.backref("packages", lazy=True)
+    )
+
     is_active = db.Column(
         db.Boolean,
         nullable=False,

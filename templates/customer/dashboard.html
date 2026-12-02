@@ -121,6 +121,7 @@
             margin: 8px 0;
             color: #475569;
             font-size: 14px;
+            overflow-wrap: anywhere;
         }
 
         .status {
@@ -146,8 +147,13 @@
             color: #991b1b;
         }
 
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
         .countdown {
-            font-size: 25px;
+            font-size: 27px;
             font-weight: bold;
             color: #16834a;
             margin: 12px 0;
@@ -166,6 +172,22 @@
             padding: 13px;
             border-radius: 8px;
             margin-bottom: 15px;
+        }
+
+        .receipt-button {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 11px 17px;
+            border-radius: 7px;
+            background: #0f766e;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .receipt-button:hover {
+            background: #115e59;
         }
 
         .support {
@@ -271,13 +293,99 @@
 
     </div>
 
-    <h2 class="section-title">My Purchases</h2>
 
-    {% for purchase in purchases %}
+    <!-- ACTIVE PACKAGES -->
+
+    <h2 class="section-title">Active Packages</h2>
+
+    {% for purchase in active_purchases %}
 
         <div class="card purchase">
 
             <h3>{{ purchase.package_name }}</h3>
+
+            <p>
+                Purchase ID: #{{ purchase.id }}
+            </p>
+
+            <p>
+                Amount: KES {{ "%.2f"|format(purchase.amount) }}
+            </p>
+
+            <p>
+                Package duration:
+                {{ purchase.duration_value }}
+                {{ purchase.duration_unit }}
+            </p>
+
+            {% if purchase.expires_at %}
+
+                <p>Time remaining:</p>
+
+                <div class="countdown"
+                     data-expiry="{{ purchase.expires_at }}">
+                    Calculating...
+                </div>
+
+                <p>
+                    Expiry date: {{ purchase.expires_at }}
+                </p>
+
+                <span class="status active">ACTIVE</span>
+
+            {% else %}
+
+                <p>
+                    Payment confirmed. Access activation details are not yet available.
+                </p>
+
+                <span class="status paid">PAID</span>
+
+            {% endif %}
+
+            {% if purchase.payment_reference %}
+                <p>
+                    Payment reference: {{ purchase.payment_reference }}
+                </p>
+            {% endif %}
+
+            <p>
+                Purchase date: {{ purchase.created_at }}
+            </p>
+
+            <a
+                href="{{ url_for(
+                    'customers.purchase_receipt',
+                    purchase_id=purchase.id
+                ) }}"
+                class="receipt-button">
+                View Receipt
+            </a>
+
+        </div>
+
+    {% else %}
+
+        <div class="empty">
+            You currently have no active packages.
+        </div>
+
+    {% endfor %}
+
+
+    <!-- PENDING PURCHASES -->
+
+    <h2 class="section-title">Pending Purchases</h2>
+
+    {% for purchase in pending_purchases %}
+
+        <div class="card purchase">
+
+            <h3>{{ purchase.package_name }}</h3>
+
+            <p>
+                Purchase ID: #{{ purchase.id }}
+            </p>
 
             <p>
                 Amount: KES {{ "%.2f"|format(purchase.amount) }}
@@ -291,54 +399,108 @@
 
             <p>
                 Payment status:
-
-                {% if purchase.status == "paid" %}
-                    <span class="status paid">PAID</span>
-                {% elif purchase.status == "expired" %}
-                    <span class="status expired">EXPIRED</span>
-                {% else %}
-                    <span class="status pending">PENDING</span>
-                {% endif %}
+                <span class="status pending">PENDING</span>
             </p>
 
             {% if purchase.payment_reference %}
-                <p>Payment reference: {{ purchase.payment_reference }}</p>
+                <p>
+                    Payment reference: {{ purchase.payment_reference }}
+                </p>
             {% endif %}
 
-            {% if purchase.expires_at and purchase.status == "paid" %}
+            <p>
+                Purchase date: {{ purchase.created_at }}
+            </p>
 
-                <p>Time remaining:</p>
+            <p>
+                Awaiting payment confirmation.
+            </p>
 
-                <div class="countdown"
-                     data-expiry="{{ purchase.expires_at }}">
-                    Calculating...
-                </div>
-
-            {% elif purchase.status == "paid" %}
-
-                <p>Payment confirmed. Waiting for access activation.</p>
-
-            {% endif %}
-
-            <p>Purchase date: {{ purchase.created_at }}</p>
+            <a
+                href="{{ url_for(
+                    'customers.purchase_receipt',
+                    purchase_id=purchase.id
+                ) }}"
+                class="receipt-button">
+                View Receipt
+            </a>
 
         </div>
 
     {% else %}
 
         <div class="empty">
-            You haven't selected any WiFi packages yet.
+            You have no pending purchases.
         </div>
 
     {% endfor %}
 
+
+    <!-- EXPIRED PURCHASES -->
+
+    <h2 class="section-title">Expired Packages</h2>
+
+    {% for purchase in expired_purchases %}
+
+        <div class="card purchase">
+
+            <h3>{{ purchase.package_name }}</h3>
+
+            <p>
+                Purchase ID: #{{ purchase.id }}
+            </p>
+
+            <p>
+                Amount: KES {{ "%.2f"|format(purchase.amount) }}
+            </p>
+
+            <p>
+                Payment status:
+                <span class="status expired">EXPIRED</span>
+            </p>
+
+            {% if purchase.expires_at %}
+                <p>
+                    Expired on: {{ purchase.expires_at }}
+                </p>
+            {% endif %}
+
+            <p>
+                Purchase date: {{ purchase.created_at }}
+            </p>
+
+            <a
+                href="{{ url_for(
+                    'customers.purchase_receipt',
+                    purchase_id=purchase.id
+                ) }}"
+                class="receipt-button">
+                View Receipt
+            </a>
+
+        </div>
+
+    {% else %}
+
+        <div class="empty">
+            You have no expired packages.
+        </div>
+
+    {% endfor %}
+
+
     <div class="support">
+
         <h2>Need Help?</h2>
-        <p>Contact our customer care team for assistance.</p>
+
+        <p>
+            Contact our customer care team for assistance.
+        </p>
 
         <a href="tel:0797350291">
-            0797350291
+            {{ customer_care }}
         </a>
+
     </div>
 
 </div>
@@ -347,8 +509,12 @@
     WiFi Hotspot Customer Portal
 </footer>
 
+
 <script>
+
     function updateCountdowns() {
+
+        let expired = false;
 
         document.querySelectorAll(".countdown").forEach(element => {
 
@@ -359,14 +525,24 @@
             const remaining = expiry.getTime() - Date.now();
 
             if (remaining <= 0) {
+
                 element.textContent = "Time expired";
                 element.style.color = "#dc2626";
+
+                expired = true;
+
                 return;
             }
 
-            const hours = Math.floor(remaining / 3600000);
-            const minutes = Math.floor((remaining % 3600000) / 60000);
-            const seconds = Math.floor((remaining % 60000) / 1000);
+            const totalSeconds = Math.floor(remaining / 1000);
+
+            const hours = Math.floor(totalSeconds / 3600);
+
+            const minutes = Math.floor(
+                (totalSeconds % 3600) / 60
+            );
+
+            const seconds = totalSeconds % 60;
 
             element.textContent =
                 String(hours).padStart(2, "0") + ":" +
@@ -374,10 +550,18 @@
                 String(seconds).padStart(2, "0");
 
         });
+
+        if (expired) {
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000);
+        }
     }
 
     updateCountdowns();
+
     setInterval(updateCountdowns, 1000);
+
 </script>
 
 </body>

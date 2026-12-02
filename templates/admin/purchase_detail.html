@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Purchase Details | WiFi POS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            color: #172033;
+        }
+
+        .sidebar {
+            position: fixed;
+            width: 240px;
+            height: 100vh;
+            background: #101b35;
+            padding: 25px 18px;
+            color: white;
+        }
+
+        .brand {
+            font-size: 21px;
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            padding: 13px 15px;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #263858;
+            color: white;
+        }
+
+        .main {
+            margin-left: 240px;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 25px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-top: 7px;
+            font-size: 14px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            max-width: 850px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .section-title {
+            font-size: 17px;
+            margin: 25px 0 15px;
+        }
+
+        .section-title:first-child {
+            margin-top: 0;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .detail {
+            padding: 14px;
+            background: #f8fafc;
+            border-radius: 7px;
+        }
+
+        .detail label {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .detail strong {
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .pending {
+            background: #fff4d6;
+            color: #946200;
+        }
+
+        .paid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .expired {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 11px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #e8edf5;
+            color: #263858;
+        }
+
+        .btn-success {
+            background: #15803d;
+            color: white;
+        }
+
+        .confirm-box {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .confirm-box h3 {
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .confirm-box input {
+            padding: 11px;
+            border: 1px solid #dce2ea;
+            border-radius: 6px;
+            width: 100%;
+            max-width: 300px;
+            margin-right: 8px;
+            margin-bottom: 10px;
+        }
+
+        .note {
+            margin-top: 18px;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 750px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                padding: 15px;
+            }
+
+            .brand {
+                margin-bottom: 15px;
+            }
+
+            .sidebar a {
+                display: inline-block;
+                margin: 3px;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+    <div class="brand">WiFi POS</div>
+
+    <a href="{{ url_for('admin.dashboard') }}">
+        Dashboard
+    </a>
+
+    <a href="{{ url_for('admin.purchase_management') }}"
+       class="active">
+        Purchase Management
+    </a>
+
+    <a href="{{ url_for('auth.logout') }}">
+        Logout
+    </a>
+
+</aside>
+
+
+<main class="main">
+
+    <div class="header">
+
+        <div>
+            <h1>Purchase #{{ purchase.id }}</h1>
+
+            <p class="subtitle">
+                Individual purchase information
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('admin.purchase_management') }}"
+            class="btn btn-secondary">
+            Back to Purchases
+        </a>
+
+    </div>
+
+
+    <section class="card">
+
+        <h2 class="section-title">Purchase Information</h2>
+
+        <div class="details">
+
+            <div class="detail">
+                <label>Purchase ID</label>
+                <strong>#{{ purchase.id }}</strong>
+            </div>
+
+            <div class="detail">
+                <label>Status</label>
+                <strong>
+                    <span class="status {{ purchase.status }}">
+                        {{ purchase.status }}
+                    </span>
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Package</label>
+                <strong>{{ purchase.package_name }}</strong>
+            </div>
+
+            <div class="detail">
+                <label>Amount Paid / Due</label>
+                <strong>
+                    KES {{ "%.2f"|format(purchase.amount) }}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Package Duration</label>
+                <strong>
+                    {{ purchase.duration_value }}
+                    {{ purchase.duration_unit }}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Purchase Date</label>
+                <strong>
+                    {{ purchase.created_at or "Not available" }}
+                </strong>
+            </div>
+
+        </div>
+
+
+        <h2 class="section-title">Customer Information</h2>
+
+        <div class="details">
+
+            <div class="detail">
+                <label>Customer Type</label>
+
+                <strong>
+                    {% if purchase.user_id %}
+                        Registered Customer
+                    {% else %}
+                        Guest Customer
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Customer Username</label>
+
+                <strong>
+                    {% if customer %}
+                        {{ customer.username }}
+                    {% else %}
+                        Guest Customer
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Customer ID</label>
+
+                <strong>
+                    {{ purchase.user_id or "Not applicable" }}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Guest ID</label>
+
+                <strong>
+                    {{ purchase.guest_id or "Not available" }}
+                </strong>
+            </div>
+
+        </div>
+
+
+        <h2 class="section-title">Payment Information</h2>
+
+        <div class="details">
+
+            <div class="detail">
+                <label>Payment Reference</label>
+
+                <strong>
+                    {{ purchase.payment_reference or "Not received" }}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Payment Status</label>
+
+                <strong>
+                    {{ purchase.status|upper }}
+                </strong>
+            </div>
+
+        </div>
+
+
+        <h2 class="section-title">Package Activation</h2>
+
+        <div class="details">
+
+            <div class="detail">
+                <label>Activation Date</label>
+
+                <strong>
+                    {{ purchase.activated_at or "Not activated" }}
+                </strong>
+            </div>
+
+            <div class="detail">
+                <label>Expiry Date</label>
+
+                <strong>
+                    {{ purchase.expires_at or "Not activated" }}
+                </strong>
+            </div>
+
+        </div>
+
+
+        {% if purchase.status == "pending" %}
+
+            <div class="confirm-box">
+
+                <h3>Confirm Payment</h3>
+
+                <form
+                    method="POST"
+                    action="{{ url_for(
+                        'admin.confirm_payment',
+                        purchase_id=purchase.id
+                    ) }}">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}">
+
+                    <input
+                        type="text"
+                        name="payment_reference"
+                        placeholder="Enter payment reference"
+                        required>
+
+                    <button
+                        type="submit"
+                        class="btn btn-success">
+                        Confirm Payment
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% endif %}
+
+
+        <p class="note">
+            Payment confirmation on this page is currently manual.
+            Entering a reference and confirming a purchase does not
+            independently verify an M-Pesa transaction. Automatic
+            M-Pesa verification will require a payment API integration.
+        </p>
+
+    </section>
+
+</main>
+
+</body>
+</html>

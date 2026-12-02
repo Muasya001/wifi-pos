@@ -1,0 +1,598 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>WiFi POS | Router Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: auto;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1, h2 {
+            color: #0b1f3a;
+        }
+
+        .topbar p {
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .back-link,
+        .analytics-link {
+            text-decoration: none;
+            padding: 11px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .back-link {
+            background: #0b1f3a;
+            color: white;
+        }
+
+        .analytics-link {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card, .panel {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .stat-card p {
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+
+        .stat-card h2 {
+            font-size: 28px;
+        }
+
+        .panel {
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dbe2ea;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        .form-group.full {
+            margin-top: 17px;
+        }
+
+        button, .btn {
+            border: none;
+            padding: 10px 15px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .primary {
+            background: #0b1f3a;
+            color: white;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .form-submit {
+            margin-top: 18px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e8edf3;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        th {
+            color: #64748b;
+            background: #f8fafc;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .flash {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .flash.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .flash.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .flash.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .portal-box {
+            min-width: 280px;
+        }
+
+        .portal-url {
+            display: block;
+            padding: 9px;
+            background: #f1f5f9;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #334155;
+            overflow-wrap: anywhere;
+            margin-bottom: 8px;
+        }
+
+        .copy-button {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .portal-note {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 7px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="topbar">
+
+        <div>
+            <h1>Router Management</h1>
+            <p>Manage all your WiFi routers from one administrator account.</p>
+        </div>
+
+        <div class="top-actions">
+
+            <a href="{{ url_for('admin.router_analytics') }}"
+               class="analytics-link">
+                Router Analytics
+            </a>
+
+            <a href="{{ url_for('admin.dashboard') }}"
+               class="back-link">
+                Back to Dashboard
+            </a>
+
+        </div>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Routers</p>
+            <h2>{{ total_routers }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Active Routers</p>
+            <h2>{{ active_routers }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Inactive Routers</p>
+            <h2>{{ inactive_routers }}</h2>
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <h2>
+            {% if edit_router %}
+                Edit Router
+            {% else %}
+                Add New Router
+            {% endif %}
+        </h2>
+
+        <form method="POST"
+              action="{% if edit_router %}{{ url_for('routers.edit_router', router_id=edit_router.id) }}{% else %}{{ url_for('routers.management') }}{% endif %}">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="form-grid">
+
+                <div>
+                    <label>Router Name</label>
+
+                    <input
+                        type="text"
+                        name="name"
+                        required
+                        maxlength="100"
+                        placeholder="Example: Router 1 - Main Area"
+                        value="{{ edit_router.name if edit_router else '' }}"
+                    >
+                </div>
+
+                <div>
+                    <label>Router Location</label>
+
+                    <input
+                        type="text"
+                        name="location"
+                        maxlength="150"
+                        placeholder="Example: Main Shop"
+                        value="{{ edit_router.location if edit_router else '' }}"
+                    >
+                </div>
+
+            </div>
+
+            <div class="form-group full">
+
+                <label>Description</label>
+
+                <textarea
+                    name="description"
+                    placeholder="Optional router description"
+                >{{ edit_router.description if edit_router else '' }}</textarea>
+
+            </div>
+
+            <div class="form-submit">
+
+                <button type="submit" class="primary">
+                    {% if edit_router %}
+                        Save Router Changes
+                    {% else %}
+                        Add Router
+                    {% endif %}
+                </button>
+
+                {% if edit_router %}
+                    <a href="{{ url_for('routers.management') }}"
+                       class="btn secondary">
+                        Cancel
+                    </a>
+                {% endif %}
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <div class="panel">
+
+        <h2>Registered Routers</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Router Name</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Customer Portal Link</th>
+                        <th>Date Added</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for router in routers %}
+
+                        <tr>
+
+                            <td>#{{ router.id }}</td>
+
+                            <td>
+                                <strong>{{ router.name }}</strong>
+                            </td>
+
+                            <td>
+                                {{ router.location or 'Not specified' }}
+                            </td>
+
+                            <td>
+                                {% if router.is_active %}
+                                    <span class="status active">
+                                        Active
+                                    </span>
+                                {% else %}
+                                    <span class="status inactive">
+                                        Inactive
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+
+                                {% if router.is_active %}
+
+                                    <div class="portal-box">
+
+                                        <span
+                                            class="portal-url"
+                                            id="portal-{{ router.id }}"
+                                        >{{ url_for('customers.portal', portal_token=router.portal_token, _external=True) }}</span>
+
+                                        <button
+                                            type="button"
+                                            class="copy-button"
+                                            onclick="copyPortalLink('portal-{{ router.id }}', this)"
+                                        >
+                                            Copy Portal Link
+                                        </button>
+
+                                        <p class="portal-note">
+                                            Opens the customer portal for this router.
+                                        </p>
+
+                                    </div>
+
+                                {% else %}
+
+                                    <span class="status inactive">
+                                        Router inactive
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>{{ router.created_at }}</td>
+
+                            <td>
+
+                                <div class="actions">
+
+                                    <a
+                                        href="{{ url_for('routers.edit_router', router_id=router.id) }}"
+                                        class="btn secondary">
+                                        Edit
+                                    </a>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('routers.toggle_router', router_id=router.id) }}"
+                                    >
+
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        {% if router.is_active %}
+
+                                            <button
+                                                type="submit"
+                                                class="danger">
+                                                Deactivate
+                                            </button>
+
+                                        {% else %}
+
+                                            <button
+                                                type="submit"
+                                                class="success">
+                                                Activate
+                                            </button>
+
+                                        {% endif %}
+
+                                    </form>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+                            <td colspan="7" class="empty">
+                                No routers registered yet. Add your first router above.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    async function copyPortalLink(elementId, button) {
+
+        const linkElement = document.getElementById(elementId);
+        const portalLink = linkElement.textContent.trim();
+
+        try {
+
+            await navigator.clipboard.writeText(portalLink);
+
+            const originalText = button.textContent;
+            button.textContent = "Copied!";
+
+            setTimeout(() => {
+                button.textContent = originalText;
+            }, 2000);
+
+        } catch (error) {
+
+            window.prompt(
+                "Copy this customer portal link:",
+                portalLink
+            );
+
+        }
+    }
+</script>
+
+</body>
+</html>
