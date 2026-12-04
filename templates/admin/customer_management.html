@@ -1,0 +1,1470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10243e">
+
+    <title>WiFi POS | Customer Management</title>
+
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        :root {
+            --cm-primary: #2563eb;
+            --cm-bg: #f3f6fb;
+            --cm-surface: #ffffff;
+            --cm-text: #172033;
+            --cm-muted: #64748b;
+            --cm-border: #e2e8f0;
+            --cm-shadow: 0 5px 20px rgba(15,23,42,.055);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            background: var(--cm-bg);
+            color: var(--cm-text);
+            line-height: 1.5;
+        }
+
+        a { text-decoration: none; }
+        button, input, select { font: inherit; }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            min-height: 100vh;
+            padding: 25px 16px;
+            background: #142746 !important;
+            color: #fff !important;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 10px 24px;
+            border-bottom: 1px solid rgba(255,255,255,.15);
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            background: #2563eb;
+            border-radius: 12px;
+            font-size: 22px;
+        }
+
+        .brand h2 {
+            margin: 0;
+            color: #fff !important;
+            font-size: 18px;
+            font-weight: 750;
+        }
+
+        .brand small {
+            display: block;
+            margin-top: 3px;
+            color: #bfdbfe !important;
+            font-size: 11px;
+        }
+
+        .nav-label {
+            margin: 28px 10px 12px;
+            color: #9fb5d5 !important;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .sidebar .nav-link,
+        .sidebar .nav-link:link,
+        .sidebar .nav-link:visited {
+            display: flex !important;
+            align-items: center;
+            gap: 13px;
+            width: 100%;
+            padding: 13px 14px;
+            margin: 0;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            background: transparent !important;
+            color: #dbeafe !important;
+            text-decoration: none !important;
+            font-size: 13px;
+            font-weight: 600;
+            transition: .2s ease;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: #2563eb !important;
+            border-color: rgba(255,255,255,.15);
+            color: #fff !important;
+        }
+
+        .nav-icon {
+            width: 22px;
+            min-width: 22px;
+            text-align: center;
+            font-size: 17px;
+            color: inherit !important;
+        }
+
+        .sidebar .logout-link {
+            margin-top: 24px !important;
+            background: rgba(255,255,255,.08) !important;
+            border-color: rgba(255,255,255,.15) !important;
+        }
+
+        .sidebar .logout-link:hover { background: #dc2626 !important; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 10px 0;
+            color: #9fb5d5 !important;
+            font-size: 11px;
+        }
+
+        /* Main content */
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .page-title h1 {
+            margin: 0 0 6px;
+            color: var(--cm-text);
+            font-size: 27px;
+            font-weight: 750;
+            letter-spacing: -.5px;
+        }
+
+        .page-title p {
+            margin: 0;
+            color: var(--cm-muted);
+            font-size: 13px;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 9px 14px;
+            background: var(--cm-surface);
+            border: 1px solid var(--cm-border);
+            border-radius: 12px;
+            box-shadow: var(--cm-shadow);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 50%;
+            font-weight: 800;
+        }
+
+        .profile strong {
+            display: block;
+            color: var(--cm-text);
+            font-size: 13px;
+        }
+
+        .profile small {
+            display: block;
+            margin-top: 3px;
+            color: var(--cm-muted);
+            font-size: 11px;
+            text-transform: capitalize;
+        }
+
+        /* Welcome banner */
+
+        .welcome {
+            position: relative;
+            overflow: hidden;
+            padding: 26px 28px;
+            margin-bottom: 22px;
+            border-radius: 16px;
+            background: linear-gradient(115deg,#173b76,#2563eb 65%,#4285f4);
+            color: #fff;
+            box-shadow: 0 10px 25px rgba(37,99,235,.16);
+        }
+
+        .welcome::after {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            right: -55px;
+            top: -85px;
+            border: 30px solid rgba(255,255,255,.08);
+            border-radius: 50%;
+        }
+
+        .welcome h2 {
+            position: relative;
+            z-index: 1;
+            margin: 0 0 8px;
+            color: #fff;
+            font-size: 22px;
+        }
+
+        .welcome p {
+            position: relative;
+            z-index: 1;
+            max-width: 650px;
+            margin: 0;
+            color: #e5efff;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        /* Flash messages */
+
+        .flash-messages { margin-bottom: 18px; }
+
+        .flash {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .flash.success {
+            border-color: #bbf7d0;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .flash.error, .flash.danger {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .flash.warning {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        /* Statistics */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .stat-card {
+            min-width: 0;
+            padding: 19px;
+            background: var(--cm-surface);
+            border: 1px solid var(--cm-border);
+            border-radius: 13px;
+            box-shadow: var(--cm-shadow);
+            transition: transform .2s ease,box-shadow .2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 24px rgba(15,23,42,.09);
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .stat-label {
+            color: var(--cm-muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .stat-icon {
+            width: 39px;
+            height: 39px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            border-radius: 11px;
+            font-size: 18px;
+        }
+
+        .icon-blue { background: #dbeafe; color: #1d4ed8; }
+        .icon-green { background: #dcfce7; color: #15803d; }
+        .icon-red { background: #fee2e2; color: #b91c1c; }
+        .icon-purple { background: #ede9fe; color: #6d28d9; }
+
+        .stat-value {
+            color: var(--cm-text);
+            font-size: 27px;
+            font-weight: 800;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+        }
+
+        .stat-description {
+            margin-top: 7px;
+            color: var(--cm-muted);
+            font-size: 11px;
+        }
+
+        /* Revenue */
+
+        .revenue-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 21px 23px;
+            margin-bottom: 23px;
+            background: var(--cm-surface);
+            border: 1px solid var(--cm-border);
+            border-left: 4px solid #16a34a;
+            border-radius: 13px;
+            box-shadow: var(--cm-shadow);
+        }
+
+        .revenue-card .stat-value {
+            margin-top: 7px;
+            color: #15803d;
+            font-size: 25px;
+        }
+
+        .revenue-icon {
+            width: 49px;
+            height: 49px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            background: #dcfce7;
+            color: #15803d;
+            border-radius: 13px;
+            font-size: 23px;
+        }
+
+        .revenue-note {
+            margin-top: 5px;
+            color: var(--cm-muted);
+            font-size: 11px;
+        }
+
+        /* Charts */
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 17px;
+            margin-bottom: 23px;
+        }
+
+        .chart-card {
+            min-width: 0;
+            padding: 21px;
+            background: var(--cm-surface);
+            border: 1px solid var(--cm-border);
+            border-radius: 14px;
+            box-shadow: var(--cm-shadow);
+        }
+
+        .chart-heading { margin-bottom: 19px; }
+
+        .chart-heading h2 {
+            margin: 0 0 5px;
+            color: var(--cm-text);
+            font-size: 16px;
+        }
+
+        .chart-heading p {
+            margin: 0;
+            color: var(--cm-muted);
+            font-size: 11px;
+        }
+
+        .donut-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 28px;
+            min-height: 190px;
+        }
+
+        .donut {
+            width: 155px;
+            height: 155px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .donut::before {
+            content: "";
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: var(--cm-surface);
+            border-radius: 50%;
+        }
+
+        .donut-center {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .donut-center strong {
+            display: block;
+            color: var(--cm-text);
+            font-size: 23px;
+        }
+
+        .donut-center small {
+            color: var(--cm-muted);
+            font-size: 10px;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--cm-text);
+            font-size: 12px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            flex-shrink: 0;
+            border-radius: 3px;
+        }
+
+        .legend-item strong {
+            margin-left: auto;
+            padding-left: 12px;
+            font-size: 13px;
+        }
+
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 21px;
+            padding: 13px 0 5px;
+        }
+
+        .bar-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            color: var(--cm-text);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .bar-label strong { font-size: 13px; }
+
+        .bar-track {
+            width: 100%;
+            height: 12px;
+            overflow: hidden;
+            background: #e9eef5;
+            border-radius: 20px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            min-width: 0;
+            border-radius: 20px;
+            transition: width .4s ease;
+        }
+
+        .bar-blue { background: linear-gradient(90deg,#2563eb,#60a5fa); }
+        .bar-purple { background: linear-gradient(90deg,#7c3aed,#a78bfa); }
+        .bar-green { background: linear-gradient(90deg,#16a34a,#4ade80); }
+        .bar-red { background: linear-gradient(90deg,#dc2626,#f87171); }
+
+        .chart-empty {
+            padding: 45px 10px;
+            text-align: center;
+            color: var(--cm-muted);
+            font-size: 12px;
+        }
+
+        /* General sections */
+
+        .section {
+            padding: 22px;
+            margin-bottom: 22px;
+            background: var(--cm-surface);
+            border: 1px solid var(--cm-border);
+            border-radius: 14px;
+            box-shadow: var(--cm-shadow);
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            color: var(--cm-text);
+            font-size: 17px;
+            font-weight: 750;
+        }
+
+        .count-label {
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .section-description {
+            margin: -7px 0 17px;
+            color: var(--cm-muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* Filters */
+
+        .filters {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 19px;
+        }
+
+        .filters input, .filters select {
+            min-height: 43px;
+            padding: 10px 13px;
+            background: #fff;
+            color: #172033;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+            font-size: 12px;
+        }
+
+        .filters input { flex: 1; min-width: 210px; }
+        .filters select { min-width: 185px; }
+        .filters input::placeholder { color: #64748b; }
+
+        .filters input:focus, .filters select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+        }
+
+        /* Buttons */
+
+        .button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            min-height: 39px;
+            padding: 9px 13px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 750;
+            line-height: 1.3;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: .2s ease;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+            filter: brightness(.95);
+        }
+
+        .button:focus-visible {
+            outline: 3px solid rgba(37,99,235,.25);
+            outline-offset: 2px;
+        }
+
+        .primary-button, .details-link {
+            background: #2563eb;
+            color: #fff !important;
+        }
+
+        .primary-button:hover, .details-link:hover { background: #1d4ed8; }
+
+        .reset-button {
+            background: #f1f5f9;
+            color: #334155 !important;
+            border-color: #cbd5e1;
+        }
+
+        .suspend-button { background: #dc2626; color: #fff; }
+        .activate-button { background: #15803d; color: #fff; }
+
+        /* Tables */
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--cm-border);
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 940px;
+            border-collapse: collapse;
+            background: var(--cm-surface);
+        }
+
+        th, td {
+            padding: 14px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--cm-border);
+            font-size: 12px;
+            white-space: nowrap;
+            color: var(--cm-text);
+        }
+
+        th {
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        tbody tr { transition: background .15s ease; }
+        tbody tr:hover { background: #f8faff; }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .customer-name { color: var(--cm-text); font-weight: 750; }
+        .customer-id { color: var(--cm-muted); font-size: 11px; }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .status-active { background: #dcfce7; color: #166534; }
+        .status-suspended { background: #fee2e2; color: #991b1b; }
+        .money { color: var(--cm-text); font-weight: 750; }
+        .paid { color: #15803d; font-weight: 800; }
+        .muted { color: var(--cm-muted); }
+
+        .customer-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .customer-actions form { margin: 0; }
+
+        .empty {
+            padding: 32px !important;
+            text-align: center;
+            color: var(--cm-muted) !important;
+            white-space: normal;
+        }
+
+        .footer {
+            padding: 15px 0 5px;
+            text-align: center;
+            color: var(--cm-muted);
+            font-size: 11px;
+        }
+
+        /* Dark theme */
+
+        html[data-theme="dark"] body,
+        body[data-theme="dark"],
+        html.dark body,
+        body.dark,
+        body.dark-mode {
+            --cm-bg: #0f172a;
+            --cm-surface: #182438;
+            --cm-text: #f1f5f9;
+            --cm-muted: #b4c2d4;
+            --cm-border: #334155;
+            --cm-shadow: 0 5px 20px rgba(0,0,0,.15);
+            background: var(--cm-bg);
+            color: var(--cm-text);
+        }
+
+        html[data-theme="dark"] .stat-card,
+        html[data-theme="dark"] .chart-card,
+        html[data-theme="dark"] .section,
+        html[data-theme="dark"] .profile,
+        html[data-theme="dark"] .revenue-card,
+        body[data-theme="dark"] .stat-card,
+        body[data-theme="dark"] .chart-card,
+        body[data-theme="dark"] .section,
+        body[data-theme="dark"] .profile,
+        body[data-theme="dark"] .revenue-card,
+        body.dark .stat-card,
+        body.dark .chart-card,
+        body.dark .section,
+        body.dark .profile,
+        body.dark .revenue-card,
+        body.dark-mode .stat-card,
+        body.dark-mode .chart-card,
+        body.dark-mode .section,
+        body.dark-mode .profile,
+        body.dark-mode .revenue-card {
+            background: var(--cm-surface);
+            border-color: var(--cm-border);
+        }
+
+        html[data-theme="dark"] .page-title h1,
+        html[data-theme="dark"] .stat-value,
+        html[data-theme="dark"] .section-heading h2,
+        html[data-theme="dark"] .chart-heading h2,
+        html[data-theme="dark"] .profile strong,
+        html[data-theme="dark"] td,
+        body[data-theme="dark"] .page-title h1,
+        body[data-theme="dark"] .stat-value,
+        body[data-theme="dark"] .section-heading h2,
+        body[data-theme="dark"] .chart-heading h2,
+        body[data-theme="dark"] .profile strong,
+        body[data-theme="dark"] td,
+        body.dark .page-title h1,
+        body.dark .stat-value,
+        body.dark .section-heading h2,
+        body.dark .chart-heading h2,
+        body.dark .profile strong,
+        body.dark td,
+        body.dark-mode .page-title h1,
+        body.dark-mode .stat-value,
+        body.dark-mode .section-heading h2,
+        body.dark-mode .chart-heading h2,
+        body.dark-mode .profile strong,
+        body.dark-mode td {
+            color: var(--cm-text);
+        }
+
+        html[data-theme="dark"] th,
+        body[data-theme="dark"] th,
+        body.dark th,
+        body.dark-mode th {
+            background: #24344b;
+            color: #dbeafe;
+        }
+
+        html[data-theme="dark"] tbody tr:hover,
+        body[data-theme="dark"] tbody tr:hover,
+        body.dark tbody tr:hover,
+        body.dark-mode tbody tr:hover {
+            background: #22334b;
+        }
+
+        html[data-theme="dark"] .donut::before,
+        body[data-theme="dark"] .donut::before,
+        body.dark .donut::before,
+        body.dark-mode .donut::before {
+            background: var(--cm-surface);
+        }
+
+        html[data-theme="dark"] .bar-track,
+        body[data-theme="dark"] .bar-track,
+        body.dark .bar-track,
+        body.dark-mode .bar-track {
+            background: #334155;
+        }
+
+        html[data-theme="dark"] .filters input,
+        html[data-theme="dark"] .filters select,
+        body[data-theme="dark"] .filters input,
+        body[data-theme="dark"] .filters select,
+        body.dark .filters input,
+        body.dark .filters select,
+        body.dark-mode .filters input,
+        body.dark-mode .filters select {
+            background: #24344b;
+            color: #f1f5f9;
+            border-color: #475569;
+        }
+
+        html[data-theme="dark"] .filters input::placeholder,
+        body[data-theme="dark"] .filters input::placeholder,
+        body.dark .filters input::placeholder,
+        body.dark-mode .filters input::placeholder {
+            color: #c0ccda;
+        }
+
+        html[data-theme="dark"] .reset-button,
+        body[data-theme="dark"] .reset-button,
+        body.dark .reset-button,
+        body.dark-mode .reset-button {
+            background: #334155;
+            color: #fff !important;
+            border-color: #475569;
+        }
+
+        html[data-theme="dark"] .count-label,
+        body[data-theme="dark"] .count-label,
+        body.dark .count-label,
+        body.dark-mode .count-label {
+            background: #243b61;
+            color: #bfdbfe;
+        }
+
+        html[data-theme="dark"] .customer-name,
+        body[data-theme="dark"] .customer-name,
+        body.dark .customer-name,
+        body.dark-mode .customer-name {
+            color: #f1f5f9;
+        }
+
+        html[data-theme="dark"] .flash,
+        body[data-theme="dark"] .flash,
+        body.dark .flash,
+        body.dark-mode .flash {
+            background: #24344b;
+            color: #f1f5f9;
+            border-color: #475569;
+        }
+
+        @media (max-width: 1150px) {
+            .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 760px) {
+            .layout { display: block; }
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                min-height: auto;
+                padding: 15px;
+            }
+            .brand { padding-bottom: 14px; }
+            .nav-label { margin: 17px 5px 9px; }
+            .sidebar nav { flex-direction: row; flex-wrap: wrap; gap: 7px; }
+            .sidebar .nav-link,
+            .sidebar .nav-link:link,
+            .sidebar .nav-link:visited {
+                width: auto;
+                flex: 1 1 120px;
+                justify-content: center;
+                padding: 11px 8px;
+                font-size: 11px;
+            }
+            .sidebar .logout-link { margin-top: 0 !important; }
+            .sidebar-footer { display: none; }
+            .main { padding: 20px 15px; }
+            .page-title h1 { font-size: 23px; }
+            .profile { padding: 7px 10px; }
+        }
+
+        @media (max-width: 520px) {
+            .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .stat-card { padding: 14px; }
+            .stat-value { font-size: 22px; }
+            .stat-label { font-size: 10px; }
+            .stat-icon { width: 33px; height: 33px; font-size: 15px; }
+            .welcome { padding: 21px; }
+            .welcome h2 { font-size: 19px; }
+            .section, .chart-card { padding: 15px; }
+            .filters { flex-direction: column; align-items: stretch; }
+            .filters input, .filters select, .filters button, .filters a { width: 100%; }
+            .revenue-card { padding: 16px; }
+            .revenue-card .stat-value { font-size: 21px; }
+            .donut-layout { gap: 18px; }
+        }
+    </style>
+</head>
+
+<body>
+
+{% set role = current_user.role %}
+
+{% set total_accounts = total_registered %}
+{% set active_percentage = (active_registered / total_accounts * 100) if total_accounts else 0 %}
+{% set suspended_percentage = (suspended_registered / total_accounts * 100) if total_accounts else 0 %}
+
+{% set total_customer_types = total_registered + total_guests %}
+{% set registered_percentage = (total_registered / total_customer_types * 100) if total_customer_types else 0 %}
+{% set guest_percentage = (total_guests / total_customer_types * 100) if total_customer_types else 0 %}
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">📶</div>
+            <div>
+                <h2>WiFi POS</h2>
+                <small>Customer Management</small>
+            </div>
+        </div>
+
+        <div class="nav-label">Navigation</div>
+
+        <nav>
+            {% if role == 'admin' %}
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                    <span class="nav-icon">⌂</span> Dashboard
+                </a>
+            {% elif role == 'manager' %}
+                <a class="nav-link" href="{{ url_for('manager.dashboard') }}">
+                    <span class="nav-icon">⌂</span> Dashboard
+                </a>
+            {% elif role == 'attendant' %}
+                <a class="nav-link" href="{{ url_for('attendant.dashboard') }}">
+                    <span class="nav-icon">⌂</span> Dashboard
+                </a>
+            {% endif %}
+
+            <a class="nav-link active" href="{{ url_for('customer_management.management') }}">
+                <span class="nav-icon">👥</span> Customers
+            </a>
+
+            <a class="nav-link" href="{{ url_for('admin.purchase_management') }}">
+                <span class="nav-icon">🧾</span> Purchases
+            </a>
+
+            <a class="nav-link logout-link" href="{{ url_for('auth.logout') }}">
+                <span class="nav-icon">↪</span> Log Out
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">WiFi POS Management System</div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div class="page-title">
+                <h1>Customer Management</h1>
+                <p>Monitor registered customers and guest activity.</p>
+            </div>
+
+            <div class="profile">
+                <div class="avatar">{{ current_user.username[0]|upper }}</div>
+                <div>
+                    <strong>{{ current_user.username }}</strong>
+                    <small>{{ role }} account</small>
+                </div>
+            </div>
+        </header>
+
+        <section class="welcome">
+            <h2>Customer Overview</h2>
+            <p>
+                Review customer accounts, monitor purchase activity,
+                and access customer records from one workspace.
+            </p>
+        </section>
+
+        <div class="flash-messages">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+        </div>
+
+        <!-- Customer statistics -->
+
+        <section class="stats">
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Registered Customers</div>
+                    <div class="stat-icon icon-blue">👥</div>
+                </div>
+                <div class="stat-value">{{ total_registered }}</div>
+                <div class="stat-description">Customers with registered accounts</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Active Accounts</div>
+                    <div class="stat-icon icon-green">✓</div>
+                </div>
+                <div class="stat-value">{{ active_registered }}</div>
+                <div class="stat-description">Accounts currently active</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Suspended Accounts</div>
+                    <div class="stat-icon icon-red">⊘</div>
+                </div>
+                <div class="stat-value">{{ suspended_registered }}</div>
+                <div class="stat-description">Accounts currently suspended</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-label">Guest Customers</div>
+                    <div class="stat-icon icon-purple">◉</div>
+                </div>
+                <div class="stat-value">{{ total_guests }}</div>
+                <div class="stat-description">Customers using guest access</div>
+            </div>
+
+        </section>
+
+        <!-- Revenue -->
+
+        <section class="revenue-card">
+            <div>
+                <div class="stat-label">Paid Revenue</div>
+                <div class="stat-value">
+                    KES {{ "%.2f"|format(total_paid_revenue) }}
+                </div>
+                <div class="revenue-note">
+                    Revenue for the currently selected router filter.
+                </div>
+            </div>
+            <div class="revenue-icon">💰</div>
+        </section>
+
+        <!-- Charts -->
+
+        <section class="charts-grid">
+
+            <div class="chart-card">
+                <div class="chart-heading">
+                    <h2>Customer Type Breakdown</h2>
+                    <p>Registered customers compared with guest customers.</p>
+                </div>
+
+                {% if total_customer_types > 0 %}
+                    <div class="donut-layout">
+
+                        <div class="donut js-donut"
+                             data-first-percentage="{{ registered_percentage }}"
+                             data-first-color="#2563eb"
+                             data-second-color="#8b5cf6">
+
+                            <div class="donut-center">
+                                <strong>{{ total_customer_types }}</strong>
+                                <small>Total customers</small>
+                            </div>
+                        </div>
+
+                        <div class="legend">
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#2563eb;"></span>
+                                Registered
+                                <strong>{{ total_registered }}</strong>
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#8b5cf6;"></span>
+                                Guests
+                                <strong>{{ total_guests }}</strong>
+                            </div>
+                        </div>
+
+                    </div>
+                {% else %}
+                    <div class="chart-empty">
+                        No customer records available for this selection.
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-heading">
+                    <h2>Registered Account Status</h2>
+                    <p>Active and suspended registered accounts.</p>
+                </div>
+
+                {% if total_accounts > 0 %}
+                    <div class="donut-layout">
+
+                        <div class="donut js-donut"
+                             data-first-percentage="{{ active_percentage }}"
+                             data-first-color="#16a34a"
+                             data-second-color="#ef4444">
+
+                            <div class="donut-center">
+                                <strong>{{ total_accounts }}</strong>
+                                <small>Accounts</small>
+                            </div>
+                        </div>
+
+                        <div class="legend">
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#16a34a;"></span>
+                                Active
+                                <strong>{{ active_registered }}</strong>
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-dot" style="background:#ef4444;"></span>
+                                Suspended
+                                <strong>{{ suspended_registered }}</strong>
+                            </div>
+                        </div>
+
+                    </div>
+                {% else %}
+                    <div class="chart-empty">
+                        No registered accounts available.
+                    </div>
+                {% endif %}
+            </div>
+
+        </section>
+
+        <!-- Customer comparison bars -->
+
+        <section class="chart-card" style="margin-bottom:23px;">
+            <div class="chart-heading">
+                <h2>Customer Distribution</h2>
+                <p>Relative size of each customer group.</p>
+            </div>
+
+            {% if total_customer_types > 0 %}
+                <div class="bar-chart">
+
+                    <div class="bar-item">
+                        <div class="bar-label">
+                            <span>Registered Customers</span>
+                            <strong>{{ total_registered }}</strong>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-blue js-bar"
+                                 data-width="{{ registered_percentage }}"></div>
+                        </div>
+                    </div>
+
+                    <div class="bar-item">
+                        <div class="bar-label">
+                            <span>Guest Customers</span>
+                            <strong>{{ total_guests }}</strong>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-purple js-bar"
+                                 data-width="{{ guest_percentage }}"></div>
+                        </div>
+                    </div>
+
+                </div>
+            {% else %}
+                <div class="chart-empty">
+                    No customer data available to display.
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Registered customers -->
+
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Registered Customers</h2>
+                <span class="count-label">{{ customer_rows|length }} shown</span>
+            </div>
+
+            <form method="GET"
+                  action="{{ url_for('customer_management.management') }}"
+                  class="filters">
+
+                <input
+                    type="text"
+                    name="q"
+                    placeholder="Search username or customer ID..."
+                    value="{{ search }}">
+
+                <select name="router_id">
+                    <option value="">All Routers</option>
+
+                    {% for router in routers %}
+                        <option
+                            value="{{ router.id }}"
+                            {% if selected_router_id == router.id %}selected{% endif %}>
+                            {{ router.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="button primary-button">Search</button>
+
+                <a href="{{ url_for('customer_management.management') }}"
+                   class="button reset-button">
+                    Reset Filters
+                </a>
+
+            </form>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Username</th>
+                            <th>Purchases</th>
+                            <th>Paid Purchases</th>
+                            <th>Total Spending</th>
+                            <th>Last Purchase</th>
+                            <th>Account Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in customer_rows %}
+                            <tr>
+                                <td class="customer-id">#{{ row.customer.id }}</td>
+
+                                <td>
+                                    <span class="customer-name">
+                                        {{ row.customer.username }}
+                                    </span>
+                                </td>
+
+                                <td>{{ row.purchase_count }}</td>
+
+                                <td>
+                                    <span class="paid">{{ row.paid_count }}</span>
+                                </td>
+
+                                <td class="money">
+                                    KES {{ "%.2f"|format(row.spending) }}
+                                </td>
+
+                                <td>{{ row.last_purchase or "No purchases" }}</td>
+
+                                <td>
+                                    {% if row.customer.is_active %}
+                                        <span class="status status-active">● Active</span>
+                                    {% else %}
+                                        <span class="status status-suspended">● Suspended</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <div class="customer-actions">
+
+                                        <a
+                                            href="{{ url_for('customer_management.customer_details', customer_id=row.customer.id) }}"
+                                            class="button details-link">
+                                            View Details
+                                        </a>
+
+                                        {% if role in ['admin', 'manager'] %}
+                                            <form
+                                                method="POST"
+                                                action="{{ url_for('admin.toggle_customer', customer_id=row.customer.id) }}"
+                                                onsubmit="return confirm('Are you sure you want to change this customer account status?');">
+
+                                                <input
+                                                    type="hidden"
+                                                    name="csrf_token"
+                                                    value="{{ csrf_token() }}">
+
+                                                {% if row.customer.is_active %}
+                                                    <button type="submit" class="button suspend-button">
+                                                        Suspend
+                                                    </button>
+                                                {% else %}
+                                                    <button type="submit" class="button activate-button">
+                                                        Activate
+                                                    </button>
+                                                {% endif %}
+                                            </form>
+                                        {% endif %}
+
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="8" class="empty">
+                                    No registered customers found.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <!-- Guest customers -->
+
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Guest Customers</h2>
+                <span class="count-label">{{ guest_rows|length }} shown</span>
+            </div>
+
+            <p class="section-description">
+                Guest customers are identified by their guest ID and router.
+                They do not have registered accounts to suspend.
+            </p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Guest ID</th>
+                            <th>Router</th>
+                            <th>Purchases</th>
+                            <th>Paid Purchases</th>
+                            <th>Total Spending</th>
+                            <th>Last Purchase</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for guest in guest_rows %}
+                            <tr>
+                                <td>{{ guest.guest_id }}</td>
+
+                                <td>
+                                    {{ guest.router.name if guest.router else "Unknown router" }}
+                                </td>
+
+                                <td>{{ guest.purchase_count }}</td>
+
+                                <td>
+                                    <span class="paid">{{ guest.paid_count }}</span>
+                                </td>
+
+                                <td class="money">
+                                    KES {{ "%.2f"|format(guest.spending) }}
+                                </td>
+
+                                <td>{{ guest.last_purchase or "N/A" }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="empty">
+                                    No guest customers found.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            WiFi POS Management System
+        </footer>
+
+    </main>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    "use strict";
+
+    // Draw donut charts using values stored in HTML data attributes.
+    document.querySelectorAll(".js-donut").forEach(function (donut) {
+        const rawPercentage = Number(donut.dataset.firstPercentage);
+        const percentage = Number.isFinite(rawPercentage)
+            ? Math.min(100, Math.max(0, rawPercentage))
+            : 0;
+
+        const firstColor = donut.dataset.firstColor || "#2563eb";
+        const secondColor = donut.dataset.secondColor || "#8b5cf6";
+
+        donut.style.background =
+            "conic-gradient(" +
+            firstColor + " 0% " + percentage + "%, " +
+            secondColor + " " + percentage + "% 100%)";
+    });
+
+    // Set customer distribution bar widths.
+    document.querySelectorAll(".js-bar").forEach(function (bar) {
+        const rawWidth = Number(bar.dataset.width);
+        const width = Number.isFinite(rawWidth)
+            ? Math.min(100, Math.max(0, rawWidth))
+            : 0;
+
+        bar.style.width = width + "%";
+    });
+});
+</script>
+
+</body>
+</html>

@@ -14,6 +14,11 @@ from routes.packages import packages_bp
 from routes.purchases import purchases_bp
 from routes.routers import routers_bp
 from routes.vouchers import vouchers_bp
+from routes.customer_management import customer_management_bp
+from routes.staff_management import staff_management_bp
+from routes.manager import manager_bp
+from routes.attendant import attendant_bp
+from routes.staff_settings import staff_settings_bp
 
 
 @login_manager.user_loader
@@ -26,17 +31,14 @@ def create_app():
 
     app.config.from_object(Config)
 
-    # Initialize extensions
     db.init_app(app)
     csrf.init_app(app)
     login_manager.init_app(app)
     limiter.init_app(app)
 
-    # Login configuration
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please log in to continue."
 
-    # Register blueprints
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(customers_bp)
@@ -44,9 +46,12 @@ def create_app():
     app.register_blueprint(purchases_bp)
     app.register_blueprint(routers_bp)
     app.register_blueprint(vouchers_bp)
+    app.register_blueprint(customer_management_bp)
+    app.register_blueprint(staff_management_bp)
+    app.register_blueprint(manager_bp)
+    app.register_blueprint(attendant_bp)
+    app.register_blueprint(staff_settings_bp)
 
-    # Create missing database tables.
-    # Existing tables and records are not deleted.
     with app.app_context():
         db.create_all()
 
@@ -69,4 +74,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+    app.run(debug=True, host="127.0.0.1", port=5001)

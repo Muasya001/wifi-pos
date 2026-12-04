@@ -7,10 +7,8 @@
 
     <title>Purchase Management | WiFi POS</title>
 
-    <!-- Apply saved theme before the page is displayed -->
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 
-    <!-- Shared theme colours -->
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/theme.css') }}">
 
@@ -434,13 +432,25 @@
 
 <body>
 
+{% set role = current_user.role %}
+
 <aside class="sidebar">
 
     <div class="brand">WiFi POS</div>
 
-    <a href="{{ url_for('admin.dashboard') }}">
-        Dashboard
-    </a>
+    {% if role == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}">
+            Dashboard
+        </a>
+    {% elif role == 'manager' %}
+        <a href="{{ url_for('manager.dashboard') }}">
+            Dashboard
+        </a>
+    {% elif role == 'attendant' %}
+        <a href="{{ url_for('attendant.dashboard') }}">
+            Dashboard
+        </a>
+    {% endif %}
 
     <a href="{{ url_for('admin.purchase_management') }}"
        class="active">
@@ -464,10 +474,22 @@
             </p>
         </div>
 
-        <a href="{{ url_for('admin.dashboard') }}"
-           class="btn btn-secondary">
-            Back to Dashboard
-        </a>
+        {% if role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}"
+               class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        {% elif role == 'manager' %}
+            <a href="{{ url_for('manager.dashboard') }}"
+               class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        {% elif role == 'attendant' %}
+            <a href="{{ url_for('attendant.dashboard') }}"
+               class="btn btn-secondary">
+                Back to Dashboard
+            </a>
+        {% endif %}
 
     </div>
 
@@ -517,23 +539,27 @@
         <div class="panel-heading">
             <h2>All Purchases</h2>
 
-            <a
-                href="{{ url_for(
-                    'admin.export_purchases',
-                    q=search,
-                    status=selected_status,
-                    router_id=selected_router_id
-                ) }}"
-                class="btn btn-success">
-                Export CSV
-            </a>
+            {% if role in ['admin', 'manager'] %}
+                <a
+                    href="{{ url_for(
+                        'admin.export_purchases',
+                        q=search,
+                        status=selected_status,
+                        router_id=selected_router_id
+                    ) }}"
+                    class="btn btn-success">
+                    Export CSV
+                </a>
+            {% endif %}
         </div>
 
-        <p class="verification-note">
-            Check each submitted M-Pesa transaction code against your
-            payment records before confirming a purchase. A submitted
-            code alone does not activate WiFi.
-        </p>
+        {% if role == 'admin' %}
+            <p class="verification-note">
+                Check each submitted M-Pesa transaction code against your
+                payment records before confirming a purchase. A submitted
+                code alone does not activate WiFi.
+            </p>
+        {% endif %}
 
         <form
             method="GET"
@@ -707,75 +733,79 @@
                                     View
                                 </a>
 
-                                <a
-                                    href="{{ url_for(
-                                        'admin.purchase_receipt',
-                                        purchase_id=purchase.id
-                                    ) }}"
-                                    class="btn btn-receipt"
-                                    target="_blank"
-                                    rel="noopener">
-                                    Receipt
-                                </a>
+                                {% if role == 'admin' %}
 
-                                {% if purchase.status == "pending" %}
-
-                                    <form
-                                        method="POST"
-                                        action="{{ url_for(
-                                            'admin.confirm_payment',
+                                    <a
+                                        href="{{ url_for(
+                                            'admin.purchase_receipt',
                                             purchase_id=purchase.id
                                         ) }}"
-                                        class="confirm-form"
-                                        onsubmit="return confirm('Confirm that you have independently verified this M-Pesa payment?');">
+                                        class="btn btn-receipt"
+                                        target="_blank"
+                                        rel="noopener">
+                                        Receipt
+                                    </a>
 
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="{{ csrf_token() }}">
+                                    {% if purchase.status == "pending" %}
 
-                                        {% if not purchase.payment_reference %}
-                                            <input
-                                                type="text"
-                                                name="payment_reference"
-                                                placeholder="Enter code"
-                                                required>
-                                        {% else %}
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'admin.confirm_payment',
+                                                purchase_id=purchase.id
+                                            ) }}"
+                                            class="confirm-form"
+                                            onsubmit="return confirm('Confirm that you have independently verified this M-Pesa payment?');">
+
                                             <input
                                                 type="hidden"
-                                                name="payment_reference"
-                                                value="{{ purchase.payment_reference }}">
-                                        {% endif %}
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}">
 
-                                        <button
-                                            type="submit"
-                                            class="btn btn-success">
-                                            Confirm
-                                        </button>
+                                            {% if not purchase.payment_reference %}
+                                                <input
+                                                    type="text"
+                                                    name="payment_reference"
+                                                    placeholder="Enter code"
+                                                    required>
+                                            {% else %}
+                                                <input
+                                                    type="hidden"
+                                                    name="payment_reference"
+                                                    value="{{ purchase.payment_reference }}">
+                                            {% endif %}
 
-                                    </form>
+                                            <button
+                                                type="submit"
+                                                class="btn btn-success">
+                                                Confirm
+                                            </button>
 
-                                    <form
-                                        method="POST"
-                                        action="{{ url_for(
-                                            'admin.reject_payment',
-                                            purchase_id=purchase.id
-                                        ) }}"
-                                        class="reject-form"
-                                        onsubmit="return confirm('Reject this payment? The customer package will not be activated.');">
+                                        </form>
 
-                                        <input
-                                            type="hidden"
-                                            name="csrf_token"
-                                            value="{{ csrf_token() }}">
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'admin.reject_payment',
+                                                purchase_id=purchase.id
+                                            ) }}"
+                                            class="reject-form"
+                                            onsubmit="return confirm('Reject this payment? The customer package will not be activated.');">
 
-                                        <button
-                                            type="submit"
-                                            class="btn btn-danger">
-                                            Reject
-                                        </button>
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}">
 
-                                    </form>
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger">
+                                                Reject
+                                            </button>
+
+                                        </form>
+
+                                    {% endif %}
 
                                 {% endif %}
 

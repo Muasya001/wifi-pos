@@ -29,12 +29,33 @@ from models.router import Router
 admin_bp = Blueprint("admin", __name__)
 
 
-def admin_only():
+# --------------------------------------------------
+# ROLE PERMISSIONS
+# --------------------------------------------------
+
+def has_role(*roles):
     return (
         current_user.is_authenticated
-        and current_user.role == "admin"
+        and current_user.is_active
+        and current_user.role in roles
     )
 
+
+def admin_only():
+    return has_role("admin")
+
+
+def manager_or_admin():
+    return has_role("admin", "manager")
+
+
+def staff_view_allowed():
+    return has_role("admin", "manager", "attendant")
+
+
+# --------------------------------------------------
+# GENERAL HELPERS
+# --------------------------------------------------
 
 def calculate_expiry(duration_value, duration_unit):
     unit = duration_unit.strip().lower()
@@ -67,18 +88,16 @@ def parse_purchase_date(value):
         return None
 
 
-def find_duplicate_payment_reference(reference, exclude_purchase_id=None):
-    """
-    Check whether another purchase already uses this M-Pesa code.
-
-    Comparison ignores letter case and surrounding whitespace.
-    Checks all routers and all purchase statuses.
-    """
+def find_duplicate_payment_reference(
+    reference,
+    exclude_purchase_id=None
+):
     if not reference:
         return None
 
     query = Purchase.query.filter(
-        func.upper(func.trim(Purchase.payment_reference)) == reference
+        func.upper(func.trim(Purchase.payment_reference))
+        == reference
     )
 
     if exclude_purchase_id is not None:
@@ -200,7 +219,10 @@ def build_dashboard_charts(purchases, routers):
                 purchase.created_at
             )
 
-            if purchase_date and purchase_date.date() == target_date:
+            if (
+                purchase_date
+                and purchase_date.date() == target_date
+            ):
                 daily_revenue += float(purchase.amount or 0)
 
         revenue_values.append(round(daily_revenue, 2))
@@ -246,11 +268,15 @@ def build_dashboard_charts(purchases, routers):
     }
 
 
+# --------------------------------------------------
+# ADMIN DASHBOARD - ADMIN ONLY
+# --------------------------------------------------
+
 @admin_bp.route("/admin/dashboard")
 @login_required
 def dashboard():
     if not admin_only():
-        return redirect(url_for("customers.dashboard"))
+        abort(403)
 
     routers = (
         Router.query
@@ -347,9 +373,7 @@ def dashboard():
         if customer.is_active
     )
 
-    suspended_customers = (
-        len(customers) - active_customers
-    )
+    suspended_customers = len(customers) - active_customers
 
     total_packages = len(packages)
 
@@ -386,10 +410,7 @@ def dashboard():
         if purchase.status == "paid"
     )
 
-    charts = build_dashboard_charts(
-        purchases,
-        routers
-    )
+    charts = build_dashboard_charts(purchases, routers)
 
     recent_purchases = purchases[:10]
 
@@ -418,10 +439,14 @@ def dashboard():
     )
 
 
+# --------------------------------------------------
+# ROUTER ANALYTICS - ADMIN AND MANAGER
+# --------------------------------------------------
+
 @admin_bp.route("/admin/router-analytics")
 @login_required
 def router_analytics():
-    if not admin_only():
+    if not manager_or_admin():
         abort(403)
 
     routers = (
@@ -547,20 +572,33 @@ def router_analytics():
     )
 
 
+# --------------------------------------------------
+# CUSTOMER LIST
+# --------------------------------------------------
+
 @admin_bp.route("/admin/customers")
 @login_required
 def customers():
-    if not admin_only():
-        return redirect(url_for("customers.dashboard"))
+    if not staff_view_allowed():
+        abort(403)
 
-    return redirect(url_for("admin.dashboard"))
+    if current_user.role == "admin":
+        return redirect(url_for("admin.dashboard"))
 
+    return redirect(
+        url_for("customer_management.management")
+    )
+
+
+# --------------------------------------------------
+# PURCHASE MANAGEMENT - ALL STAFF CAN VIEW
+# --------------------------------------------------
 
 @admin_bp.route("/admin/purchases")
 @login_required
 def purchase_management():
-    if not admin_only():
-        return redirect(url_for("customers.dashboard"))
+    if not staff_view_allowed():
+        abort(403)
 
     search = request.args.get("q", "").strip()
     status = request.args.get("status", "").strip().lower()
@@ -624,11 +662,15 @@ def purchase_management():
     )
 
 
+# --------------------------------------------------
+# PURCHASE DETAILS - ALL STAFF CAN VIEW
+# --------------------------------------------------
+
 @admin_bp.route("/admin/purchase/<int:purchase_id>")
 @login_required
 def purchase_detail(purchase_id):
-    if not admin_only():
-        return redirect(url_for("customers.dashboard"))
+    if not staff_view_allowed():
+        abort(403)
 
     purchase = db.session.get(Purchase, purchase_id)
 
@@ -647,6 +689,10 @@ def purchase_detail(purchase_id):
         customer=customer
     )
 
+
+# --------------------------------------------------
+# RECEIPTS - ADMIN ONLY
+# --------------------------------------------------
 
 @admin_bp.route("/admin/purchase/<int:purchase_id>/receipt")
 @login_required
@@ -679,10 +725,14 @@ def purchase_receipt(purchase_id):
     )
 
 
+# --------------------------------------------------
+# EXPORT PURCHASES - ADMIN AND MANAGER
+# --------------------------------------------------
+
 @admin_bp.route("/admin/purchases/export")
 @login_required
 def export_purchases():
-    if not admin_only():
+    if not manager_or_admin():
         abort(403)
 
     search = request.args.get("q", "").strip()
@@ -755,13 +805,17 @@ def export_purchases():
     return response
 
 
+# --------------------------------------------------
+# SUSPEND / ACTIVATE CUSTOMERS - ADMIN AND MANAGER
+# --------------------------------------------------
+
 @admin_bp.route(
     "/admin/customer/<int:customer_id>/toggle",
     methods=["POST"]
 )
 @login_required
 def toggle_customer(customer_id):
-    if not admin_only():
+    if not manager_or_admin():
         abort(403)
 
     customer = db.session.get(User, customer_id)
@@ -785,9 +839,14 @@ def toggle_customer(customer_id):
         )
 
     return redirect(
-        request.referrer or url_for("admin.dashboard")
+        request.referrer
+        or url_for("customer_management.management")
     )
 
+
+# --------------------------------------------------
+# CONFIRM PAYMENT - ADMIN ONLY
+# --------------------------------------------------
 
 @admin_bp.route(
     "/admin/purchase/<int:purchase_id>/confirm-payment",
@@ -809,7 +868,8 @@ def confirm_payment(purchase_id):
             "warning"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
     if purchase.status != "pending":
@@ -818,14 +878,16 @@ def confirm_payment(purchase_id):
             "error"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
-    # Prefer the code already submitted by the customer.
-    # The admin may enter a code manually if none was submitted.
     payment_reference = (
         purchase.payment_reference
-        or request.form.get("payment_reference", "").strip().upper()
+        or request.form.get(
+            "payment_reference",
+            ""
+        ).strip().upper()
     )
 
     payment_reference = payment_reference.strip().upper()
@@ -837,7 +899,8 @@ def confirm_payment(purchase_id):
             "error"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
     if not re.fullmatch(r"[A-Z0-9]{5,30}", payment_reference):
@@ -846,10 +909,10 @@ def confirm_payment(purchase_id):
             "error"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
-    # Check again before activation.
     duplicate = find_duplicate_payment_reference(
         payment_reference,
         exclude_purchase_id=purchase.id
@@ -863,7 +926,8 @@ def confirm_payment(purchase_id):
             "error"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
     try:
@@ -877,7 +941,8 @@ def confirm_payment(purchase_id):
             "error"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
     activation_time = datetime.now()
@@ -904,9 +969,14 @@ def confirm_payment(purchase_id):
     )
 
     return redirect(
-        request.referrer or url_for("admin.purchase_management")
+        request.referrer
+        or url_for("admin.purchase_management")
     )
 
+
+# --------------------------------------------------
+# REJECT PAYMENT - ADMIN ONLY
+# --------------------------------------------------
 
 @admin_bp.route(
     "/admin/purchase/<int:purchase_id>/reject-payment",
@@ -928,7 +998,8 @@ def reject_payment(purchase_id):
             "error"
         )
         return redirect(
-            request.referrer or url_for("admin.purchase_management")
+            request.referrer
+            or url_for("admin.purchase_management")
         )
 
     purchase.status = "failed"
@@ -944,5 +1015,6 @@ def reject_payment(purchase_id):
     )
 
     return redirect(
-        request.referrer or url_for("admin.purchase_management")
+        request.referrer
+        or url_for("admin.purchase_management")
     )

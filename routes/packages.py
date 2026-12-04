@@ -18,64 +18,95 @@ from models.router import Router
 packages_bp = Blueprint("packages", __name__)
 
 
-def admin_only():
-    if not current_user.is_authenticated or current_user.role != "admin":
-        abort(403)
+def package_management_allowed():
+    return (
+        current_user.is_authenticated
+        and current_user.role in ["admin", "manager"]
+    )
+
+
+def dashboard_redirect():
+    if current_user.role == "manager":
+        return redirect(url_for("manager.dashboard"))
+
+    return redirect(url_for("admin.dashboard"))
 
 
 @packages_bp.route("/admin/packages", methods=["POST"])
 @login_required
 def create_package():
 
-    admin_only()
+    if not package_management_allowed():
+        abort(403)
 
-    name = request.form.get("name", "").strip()
-    description = request.form.get("description", "").strip()
-    price = request.form.get("price", "").strip()
-    duration_value = request.form.get("duration_value", "").strip()
-    duration_unit = request.form.get("duration_unit", "").strip()
-    router_id = request.form.get("router_id", "").strip()
+    name = request.form.get(
+        "name", ""
+    ).strip()
+
+    description = request.form.get(
+        "description", ""
+    ).strip()
+
+    price = request.form.get(
+        "price", ""
+    ).strip()
+
+    duration_value = request.form.get(
+        "duration_value", ""
+    ).strip()
+
+    duration_unit = request.form.get(
+        "duration_unit", ""
+    ).strip()
+
+    router_id = request.form.get(
+        "router_id", ""
+    ).strip()
 
     if not name or not price or not duration_value or not router_id:
         flash(
             "Complete all required fields and select a router.",
             "error"
         )
-        return redirect(url_for("admin.dashboard"))
+        return dashboard_redirect()
 
     try:
         price = float(price)
         duration_value = int(duration_value)
         router_id = int(router_id)
+
     except ValueError:
         flash(
             "Enter valid package details and select a valid router.",
             "error"
         )
-        return redirect(url_for("admin.dashboard"))
+        return dashboard_redirect()
 
     if price <= 0 or duration_value <= 0:
         flash(
             "Price and duration must be greater than zero.",
             "error"
         )
-        return redirect(url_for("admin.dashboard"))
+        return dashboard_redirect()
 
     if duration_unit not in ["minutes", "hours", "days"]:
         flash(
             "Select a valid duration unit.",
             "error"
         )
-        return redirect(url_for("admin.dashboard"))
+        return dashboard_redirect()
 
-    router = db.session.get(Router, router_id)
+    router = db.session.get(
+        Router,
+        router_id
+    )
 
     if router is None or not router.is_active:
         flash(
             "The selected router does not exist or is inactive.",
             "error"
         )
-        return redirect(url_for("admin.dashboard"))
+        return dashboard_redirect()
 
     package = Package(
         name=name,
@@ -95,7 +126,7 @@ def create_package():
         "success"
     )
 
-    return redirect(url_for("admin.dashboard"))
+    return dashboard_redirect()
 
 
 @packages_bp.route(
@@ -105,9 +136,13 @@ def create_package():
 @login_required
 def toggle_package(package_id):
 
-    admin_only()
+    if not package_management_allowed():
+        abort(403)
 
-    package = db.session.get(Package, package_id)
+    package = db.session.get(
+        Package,
+        package_id
+    )
 
     if package is None:
         abort(404)
@@ -116,11 +151,15 @@ def toggle_package(package_id):
 
     db.session.commit()
 
-    status = "activated" if package.is_active else "deactivated"
+    status = (
+        "activated"
+        if package.is_active
+        else "deactivated"
+    )
 
     flash(
         f"Package '{package.name}' has been {status}.",
         "success"
     )
 
-    return redirect(url_for("admin.dashboard"))
+    return dashboard_redirect()

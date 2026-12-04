@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Settings | WiFi POS</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+        }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            background: #172554;
+            color: white;
+            padding: 25px 16px;
+        }
+
+        .admin-sidebar { background: #111827; }
+        .manager-sidebar { background: #172554; }
+        .attendant-sidebar { background: #064e3b; }
+
+        .brand {
+            padding: 0 10px 25px;
+            border-bottom: 1px solid rgba(255,255,255,.2);
+        }
+
+        .brand h2 { margin: 0; color: white; }
+        .brand small { color: #bfdbfe; }
+        .attendant-sidebar .brand small { color: #a7f3d0; }
+
+        .nav-label {
+            margin: 28px 10px 12px;
+            color: #bfdbfe;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .attendant-sidebar .nav-label { color: #a7f3d0; }
+
+        nav { display: flex; flex-direction: column; gap: 8px; }
+
+        .nav-link {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 13px;
+            color: #dbeafe;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 14px;
+        }
+
+        .attendant-sidebar .nav-link { color: #d1fae5; }
+
+        .nav-link:hover, .nav-link.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .attendant-sidebar .nav-link:hover,
+        .attendant-sidebar .nav-link.active {
+            background: #059669;
+        }
+
+        .admin-sidebar .nav-link:hover,
+        .admin-sidebar .nav-link.active {
+            background: #374151;
+        }
+
+        .logout {
+            margin-top: 20px;
+            background: rgba(255,255,255,.1);
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px 38px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 15px;
+        }
+
+        .topbar h1 { margin: 0; font-size: 26px; }
+        .topbar p { color: var(--text-muted); }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .settings-card {
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: var(--surface);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .settings-card h2 {
+            font-size: 18px;
+            margin-top: 0;
+        }
+
+        .description {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .theme-options {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .theme-button {
+            flex: 1;
+            padding: 16px 10px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .theme-button.selected {
+            border: 2px solid var(--primary);
+            background: var(--primary-light);
+            font-weight: bold;
+        }
+
+        .form-group { margin: 16px 0; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background: var(--input-background);
+            color: var(--text-primary);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+        }
+
+        .primary-button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .primary-button:hover { background: var(--primary-hover); }
+
+        .account-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+        }
+
+        .account-row span:first-child { color: var(--text-muted); }
+        .account-row strong { overflow-wrap: anywhere; }
+
+        .support-number {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 9px;
+            margin-bottom: 15px;
+        }
+
+        .message.error {
+            background: var(--alert-danger-bg);
+            color: var(--alert-danger-text);
+        }
+
+        .message.success {
+            background: var(--alert-success-bg);
+            color: var(--alert-success-text);
+        }
+
+        .footer {
+            margin-top: 35px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        @media(max-width: 850px) {
+            .settings-grid { grid-template-columns: 1fr; }
+        }
+
+        @media(max-width: 760px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; min-width: 0; padding: 16px; }
+            nav { flex-direction: row; flex-wrap: wrap; }
+            .nav-link { flex: 1 1 40%; justify-content: center; }
+            .main { padding: 22px 16px; }
+            .topbar h1 { font-size: 21px; }
+        }
+
+        @media(max-width: 420px) {
+            .theme-options { flex-direction: column; }
+        }
+    </style>
+</head>
+
+<body>
+
+{% set role = current_user.role %}
+{% set is_admin = role == "admin" %}
+{% set is_manager = role == "manager" %}
+{% set is_attendant = role == "attendant" %}
+
+{% if is_admin %}
+    {% set dashboard_url = url_for('admin.dashboard') %}
+    {% set menu_title = "Administrator Menu" %}
+    {% set brand_subtitle = "Administration System" %}
+    {% set sidebar_class = "admin-sidebar" %}
+{% elif is_manager %}
+    {% set dashboard_url = url_for('manager.dashboard') %}
+    {% set menu_title = "Manager Menu" %}
+    {% set brand_subtitle = "Management System" %}
+    {% set sidebar_class = "manager-sidebar" %}
+{% else %}
+    {% set dashboard_url = url_for('attendant.dashboard') %}
+    {% set menu_title = "Attendant Menu" %}
+    {% set brand_subtitle = "Customer Service" %}
+    {% set sidebar_class = "attendant-sidebar" %}
+{% endif %}
+
+<div class="layout">
+
+    <aside class="sidebar {{ sidebar_class }}">
+        <div class="brand">
+            <h2>📶 WiFi POS</h2>
+            <small>{{ brand_subtitle }}</small>
+        </div>
+
+        <div class="nav-label">{{ menu_title }}</div>
+
+        <nav>
+            <a class="nav-link" href="{{ dashboard_url }}">
+                ⌂ Dashboard
+            </a>
+
+            <a class="nav-link" href="{{ url_for('customer_management.management') }}">
+                👥 Customers
+            </a>
+
+            <a class="nav-link" href="{{ url_for('admin.purchase_management') }}">
+                🧾 Purchases
+            </a>
+
+            {% if is_admin %}
+            <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                ⚙ Administration
+            </a>
+            {% endif %}
+
+            <a class="nav-link active" href="{{ url_for('staff_settings.settings') }}">
+                ⚙ Settings
+            </a>
+
+            <a class="nav-link logout" href="{{ url_for('auth.logout') }}">
+                ↪ Log Out
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Settings</h1>
+                <p>Manage your personal WiFi POS account and preferences.</p>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="settings-grid">
+
+            <section class="settings-card">
+                <h2>🎨 Appearance</h2>
+                <p class="description">
+                    Choose your preferred appearance. Your selection is saved in this browser.
+                </p>
+
+                <div class="theme-options">
+                    <button type="button" class="theme-button" id="lightTheme">
+                        ☀ Light Mode
+                    </button>
+
+                    <button type="button" class="theme-button" id="darkTheme">
+                        🌙 Dark Mode
+                    </button>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <h2>👤 My Account</h2>
+                <p class="description">Your account information.</p>
+
+                <div class="account-row">
+                    <span>Username</span>
+                    <strong>{{ current_user.username }}</strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Role</span>
+                    <strong>{{ current_user.role|title }}</strong>
+                </div>
+
+                <div class="account-row">
+                    <span>Account status</span>
+                    <strong>{{ "Active" if current_user.is_active else "Inactive" }}</strong>
+                </div>
+            </section>
+
+            <section class="settings-card">
+                <h2>🔐 Change Password</h2>
+                <p class="description">
+                    Change your password. You must provide your current password first.
+                </p>
+
+                <form method="POST" action="{{ url_for('staff_settings.change_password') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="form-group">
+                        <label for="current_password">Current password</label>
+                        <input type="password" id="current_password"
+                               name="current_password" required autocomplete="current-password">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="new_password">New password</label>
+                        <input type="password" id="new_password"
+                               name="new_password" minlength="8" required
+                               autocomplete="new-password">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirm_password">Confirm new password</label>
+                        <input type="password" id="confirm_password"
+                               name="confirm_password" minlength="8" required
+                               autocomplete="new-password">
+                    </div>
+
+                    <button class="primary-button" type="submit">
+                        Update Password
+                    </button>
+                </form>
+            </section>
+
+            <section class="settings-card">
+                <h2>☎ Customer Support</h2>
+                <p class="description">
+                    Contact the WiFi POS customer-care team if you need assistance.
+                </p>
+
+                <div class="support-number">0797350291</div>
+                <p class="description">Customer Care Contact</p>
+            </section>
+
+        </div>
+
+        <div class="footer">
+            WiFi POS Staff Settings
+        </div>
+
+    </main>
+</div>
+
+<script>
+    const lightButton = document.getElementById("lightTheme");
+    const darkButton = document.getElementById("darkTheme");
+
+    function refreshThemeButtons() {
+        const theme = window.WifiPosTheme.getTheme();
+
+        lightButton.classList.toggle("selected", theme === "light");
+        darkButton.classList.toggle("selected", theme === "dark");
+    }
+
+    lightButton.addEventListener("click", function () {
+        window.WifiPosTheme.setTheme("light");
+        refreshThemeButtons();
+    });
+
+    darkButton.addEventListener("click", function () {
+        window.WifiPosTheme.setTheme("dark");
+        refreshThemeButtons();
+    });
+
+    refreshThemeButtons();
+</script>
+
+</body>
+</html>

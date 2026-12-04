@@ -1,0 +1,415 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Management | WiFi POS</title>
+
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .button {
+            display: inline-block;
+            padding: 10px 15px;
+            border-radius: 7px;
+            border: 0;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .button.secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .button.danger {
+            background: #dc2626;
+        }
+
+        .button.success {
+            background: #15803d;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-number {
+            font-size: 27px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .panel {
+            margin-bottom: 25px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 13px 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status.active {
+            color: #15803d;
+            background: #dcfce7;
+        }
+
+        .status.suspended {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .actions form {
+            margin: 0;
+        }
+
+        .actions .button {
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+
+        .flash {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 14px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="topbar">
+        <div>
+            <h1>Staff Management</h1>
+            <p class="muted">
+                Manage staff accounts, roles and access status.
+            </p>
+            <p>Welcome, <strong>{{ username }}</strong></p>
+        </div>
+
+        <a href="{{ url_for('admin.dashboard') }}" class="button secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="stats">
+        <div class="card">
+            <div class="muted">Total Staff</div>
+            <div class="stat-number">{{ total_staff }}</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Active Staff</div>
+            <div class="stat-number">{{ active_staff }}</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Suspended Staff</div>
+            <div class="stat-number">{{ suspended_staff }}</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Managers</div>
+            <div class="stat-number">{{ managers }}</div>
+        </div>
+
+        <div class="card">
+            <div class="muted">Attendants</div>
+            <div class="stat-number">{{ attendants }}</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Add New Staff Member</h2>
+        <p class="muted">
+            Create a login account for a manager or attendant.
+        </p>
+
+        <form method="POST" action="{{ url_for('staff_management.create_staff') }}">
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="form-grid">
+                <div>
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        minlength="3"
+                        maxlength="80"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="password">Temporary Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        minlength="8"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="role">Staff Role</label>
+                    <select id="role" name="role" required>
+                        <option value="">Select role</option>
+                        <option value="manager">Manager</option>
+                        <option value="attendant">Attendant</option>
+                    </select>
+                </div>
+
+                <div>
+                    <button type="submit" class="button">
+                        Create Staff Account
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h2>Staff Directory</h2>
+        <p class="muted">
+            View staff accounts and manage their roles and status.
+        </p>
+
+        {% if staff_members %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th>Date Created</th>
+                            <th>Status</th>
+                            <th>Change Role</th>
+                            <th>Account Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for staff in staff_members %}
+                            <tr>
+                                <td>{{ staff.id }}</td>
+                                <td>{{ staff.username }}</td>
+                                <td>{{ staff.role|capitalize }}</td>
+                                <td>{{ staff.created_at }}</td>
+
+                                <td>
+                                    {% if staff.is_active %}
+                                        <span class="status active">Active</span>
+                                    {% else %}
+                                        <span class="status suspended">Suspended</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('staff_management.change_staff_role', staff_id=staff.id) }}"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        <select name="role" onchange="this.form.submit()">
+                                            <option
+                                                value="manager"
+                                                {% if staff.role == 'manager' %}selected{% endif %}
+                                            >
+                                                Manager
+                                            </option>
+
+                                            <option
+                                                value="attendant"
+                                                {% if staff.role == 'attendant' %}selected{% endif %}
+                                            >
+                                                Attendant
+                                            </option>
+                                        </select>
+                                    </form>
+                                </td>
+
+                                <td>
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('staff_management.toggle_staff', staff_id=staff.id) }}"
+                                        onsubmit="return confirm('Are you sure you want to change this staff account status?');"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="csrf_token"
+                                            value="{{ csrf_token() }}"
+                                        >
+
+                                        {% if staff.is_active %}
+                                            <button type="submit" class="button danger">
+                                                Suspend
+                                            </button>
+                                        {% else %}
+                                            <button type="submit" class="button success">
+                                                Activate
+                                            </button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty">
+                No staff accounts have been created yet.
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+</body>
+</html>

@@ -26,27 +26,22 @@
     <style>
         :root {
             color-scheme: light;
-
             --background: #E8EDF5;
             --surface: #FFFFFF;
             --surface-soft: #F8FAFD;
             --sidebar: #10243E;
             --sidebar-hover: #1D3A5B;
             --sidebar-active: #24486E;
-
             --primary: #2563EB;
             --primary-hover: #1D4ED8;
             --primary-soft: #EFF6FF;
-
             --text: #172B4D;
             --text-secondary: #52647C;
             --muted: #718096;
-
             --border: #DCE3ED;
             --border-strong: #CBD5E1;
             --table-header: #F5F7FB;
             --table-hover: #F3F6FB;
-
             --green: #15803D;
             --green-bg: #DCFCE7;
             --amber: #B45309;
@@ -55,37 +50,30 @@
             --red-bg: #FEE2E2;
             --purple: #6D28D9;
             --purple-bg: #EDE9FE;
-
             --shadow: 0 2px 8px rgba(15, 35, 65, 0.045);
             --shadow-hover: 0 8px 24px rgba(15, 35, 65, 0.09);
-
             --radius: 12px;
             --radius-small: 8px;
         }
 
         html[data-theme="dark"] {
             color-scheme: dark;
-
             --background: #111827;
             --surface: #1F2937;
             --surface-soft: #273449;
             --sidebar: #0B1423;
             --sidebar-hover: #1B2B43;
             --sidebar-active: #263D5C;
-
             --primary: #3B82F6;
             --primary-hover: #2563EB;
             --primary-soft: #1E3A5F;
-
             --text: #F1F5F9;
             --text-secondary: #CBD5E1;
             --muted: #A1AEC0;
-
             --border: #37465A;
             --border-strong: #4B5C72;
             --table-header: #273449;
             --table-hover: #29384D;
-
             --green: #4ADE80;
             --green-bg: #153B2A;
             --amber: #FBBF24;
@@ -94,7 +82,6 @@
             --red-bg: #48252B;
             --purple: #C4B5FD;
             --purple-bg: #352B50;
-
             --shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
             --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.22);
         }
@@ -1103,7 +1090,8 @@
             <span class="nav-icon">▦</span> Overview
         </a>
 
-        <a class="nav-link" onclick="showSection('customers', this)">
+        <!-- CUSTOMERS NOW OPENS THE NEW CUSTOMER MANAGEMENT PAGE -->
+        <a class="nav-link" href="{{ url_for('customer_management.management') }}">
             <span class="nav-icon">♙</span> Customers
         </a>
 
@@ -1144,11 +1132,11 @@
             <span class="nav-icon">▤</span> Vouchers
         </a>
 
-        <a class="nav-link" onclick="showSection('staff', this)">
+        <a class="nav-link" href="{{ url_for('staff_management.management') }}">
             <span class="nav-icon">♧</span> Staff
         </a>
 
-        <a class="nav-link" onclick="showSection('settings', this)">
+        <a class="nav-link" href="{{ url_for('staff_settings.settings') }}">
             <span class="nav-icon">⚙</span> Settings
         </a>
 
@@ -1438,7 +1426,7 @@
             </div>
         </section>
 
-        <!-- CUSTOMERS -->
+        <!-- CUSTOMERS: OLD DASHBOARD SECTION RETAINED BUT NO LONGER LINKED -->
 
         <section id="customers" class="section">
             <div class="stats">
